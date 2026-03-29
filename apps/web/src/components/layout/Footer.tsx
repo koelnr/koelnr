@@ -58,7 +58,7 @@ export function Footer({ config, socials, contact, brandName }: FooterProps) {
               </p>
               <ul className="space-y-3">
                 {group.links.map((link) => (
-                  <li key={link.href}>
+                  <li key={link.label}>
                     <Link
                       href={link.href}
                       target={link.external ? "_blank" : undefined}
