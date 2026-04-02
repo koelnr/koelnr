@@ -45,12 +45,12 @@ export function WhatWeBuildSection({ config }: WhatWeBuildSectionProps) {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 mt-auto pt-4 border-t border-white/[0.06]">
+                  <div className="flex flex-wrap gap-2 mt-auto pt-4 border-t border-white/6">
                     {category.tags.map((tag) => (
                       <Badge
                         key={tag}
                         variant="secondary"
-                        className="bg-white/[0.05] text-muted-foreground border-white/[0.08] text-xs"
+                        className="bg-white/5 text-muted-foreground border-white/8 text-xs"
                       >
                         {tag}
                       </Badge>

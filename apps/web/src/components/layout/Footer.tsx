@@ -11,7 +11,7 @@ interface FooterProps {
 
 export function Footer({ config, socials, contact, brandName }: FooterProps) {
   return (
-    <footer className="border-t border-white/[0.06] bg-background">
+    <footer className="border-t border-white/6 bg-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Main footer grid */}
         <div className="py-16 grid grid-cols-1 gap-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
@@ -74,7 +74,7 @@ export function Footer({ config, socials, contact, brandName }: FooterProps) {
           ))}
         </div>
 
-        <Separator className="bg-white/[0.06]" />
+        <Separator className="bg-white/6" />
 
         {/* Legal row */}
         <div className="py-6">

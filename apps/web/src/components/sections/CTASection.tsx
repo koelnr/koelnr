@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { buttonVariants } from "@/lib/button-variants";
 import { Container } from "@/components/shared/Container";
 import { GSAPReveal } from "@/components/shared/GSAPReveal";
 import { cn } from "@/lib/utils";
 import type { CTAStripConfig } from "@/types/site";
+import { buttonVariants } from "@/components/ui/button";
 
 interface CTASectionProps {
   config: CTAStripConfig;
@@ -37,7 +37,7 @@ export function CTASection({ config }: CTASectionProps) {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href={config.ctas.primary.href}
-                className={cn(buttonVariants({ size: "lg" }), "min-w-[160px]")}
+                className={cn(buttonVariants({ size: "lg" }), "min-w-40")}
               >
                 {config.ctas.primary.label}
               </Link>
@@ -45,7 +45,7 @@ export function CTASection({ config }: CTASectionProps) {
                 href={config.ctas.secondary.href}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
-                  "min-w-[160px]",
+                  "min-w-40",
                 )}
               >
                 {config.ctas.secondary.label}

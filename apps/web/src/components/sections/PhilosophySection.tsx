@@ -8,7 +8,7 @@ interface PhilosophySectionProps {
 
 export function PhilosophySection({ config }: PhilosophySectionProps) {
   return (
-    <section className="py-24 lg:py-32 bg-card/20 border-y border-white/[0.06]">
+    <section className="py-24 lg:py-32 bg-card/20 border-y border-white/6">
       <Container>
         <div className="max-w-4xl mx-auto">
           <GSAPReveal>

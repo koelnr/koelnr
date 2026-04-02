@@ -46,7 +46,8 @@ export function VenturesSection({ config }: VenturesSectionProps) {
               <Card
                 className={cn(
                   "group relative h-full bg-card border-white/[0.07] overflow-hidden",
-                  featured.href && "hover:border-primary/30 cursor-pointer transition-all duration-500",
+                  featured.href &&
+                    "hover:border-primary/30 cursor-pointer transition-all duration-500",
                 )}
               >
                 <div
@@ -57,7 +58,7 @@ export function VenturesSection({ config }: VenturesSectionProps) {
                       "radial-gradient(ellipse 80% 50% at 50% 0%, oklch(0.424 0.199 265.638 / 0.07), transparent)",
                   }}
                 />
-                <CardContent className="relative p-10 flex flex-col gap-6 h-full min-h-[340px]">
+                <CardContent className="relative p-10 flex flex-col gap-6 h-full min-h-85">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-muted-foreground text-xs font-semibold tracking-widest uppercase mb-2">
@@ -67,7 +68,12 @@ export function VenturesSection({ config }: VenturesSectionProps) {
                         {featured.name}
                       </h3>
                     </div>
-                    <Badge className={cn("shrink-0 border text-xs font-medium", statusStyles[featured.status])}>
+                    <Badge
+                      className={cn(
+                        "shrink-0 border text-xs font-medium",
+                        statusStyles[featured.status],
+                      )}
+                    >
                       {statusLabels[featured.status]}
                     </Badge>
                   </div>
@@ -76,9 +82,11 @@ export function VenturesSection({ config }: VenturesSectionProps) {
                     {featured.description}
                   </p>
 
-                  <div className="mt-auto flex items-center justify-between pt-4 border-t border-white/[0.06]">
+                  <div className="mt-auto flex items-center justify-between pt-4 border-t border-white/6">
                     {featured.year && (
-                      <span className="text-muted-foreground text-xs">Est. {featured.year}</span>
+                      <span className="text-muted-foreground text-xs">
+                        Est. {featured.year}
+                      </span>
                     )}
                     {featured.href && (
                       <Link
@@ -101,7 +109,8 @@ export function VenturesSection({ config }: VenturesSectionProps) {
                 <Card
                   className={cn(
                     "group relative bg-card border-white/[0.07] overflow-hidden",
-                    venture.href && "hover:border-primary/30 cursor-pointer transition-all duration-500",
+                    venture.href &&
+                      "hover:border-primary/30 cursor-pointer transition-all duration-500",
                   )}
                 >
                   <CardContent className="relative p-8 flex flex-col gap-4">
@@ -114,7 +123,12 @@ export function VenturesSection({ config }: VenturesSectionProps) {
                           {venture.name}
                         </h3>
                       </div>
-                      <Badge className={cn("shrink-0 border text-xs font-medium", statusStyles[venture.status])}>
+                      <Badge
+                        className={cn(
+                          "shrink-0 border text-xs font-medium",
+                          statusStyles[venture.status],
+                        )}
+                      >
                         {statusLabels[venture.status]}
                       </Badge>
                     </div>

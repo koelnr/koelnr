@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Menu01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/lib/button-variants";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { NavConfig } from "@/types/site";
@@ -18,7 +17,7 @@ export function Navbar({ config }: NavbarProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="fixed top-0 z-50 w-full border-b border-white/[0.06] bg-background/80 backdrop-blur-md">
+    <header className="fixed top-0 z-50 w-full border-b border-white/6 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link
@@ -67,7 +66,7 @@ export function Navbar({ config }: NavbarProps) {
           </SheetTrigger>
           <SheetContent
             side="right"
-            className="w-72 bg-background border-l border-white/[0.06]"
+            className="w-72 bg-background border-l border-white/6"
             showCloseButton={false}
           >
             <div className="flex flex-col h-full pt-6 px-6">
@@ -85,7 +84,11 @@ export function Navbar({ config }: NavbarProps) {
                   onClick={() => setOpen(false)}
                   aria-label="Close menu"
                 >
-                  <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.5} />
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    size={18}
+                    strokeWidth={1.5}
+                  />
                 </Button>
               </div>
 
@@ -99,7 +102,7 @@ export function Navbar({ config }: NavbarProps) {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "text-muted-foreground hover:text-foreground text-base font-medium",
-                      "px-3 py-2.5 rounded-lg hover:bg-white/[0.04] transition-all",
+                      "px-3 py-2.5 rounded-lg hover:bg-white/4 transition-all",
                     )}
                   >
                     {item.label}

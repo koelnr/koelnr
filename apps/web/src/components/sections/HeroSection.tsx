@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/lib/button-variants";
 import { GSAPReveal } from "@/components/shared/GSAPReveal";
 import { cn } from "@/lib/utils";
 import type { HeroConfig } from "@/types/site";
+import { buttonVariants } from "@/components/ui/button";
 
 interface HeroSectionProps {
   config: HeroConfig;
@@ -39,7 +39,7 @@ export function HeroSection({ config }: HeroSectionProps) {
             <div className="mb-6 flex justify-center">
               <Badge
                 variant="secondary"
-                className="bg-white/[0.07] text-muted-foreground border border-white/[0.1] px-4 py-1.5 text-xs font-medium tracking-widest uppercase"
+                className="bg-white/[0.07] text-muted-foreground border border-white/10 px-4 py-1.5 text-xs font-medium tracking-widest uppercase"
               >
                 {config.badge}
               </Badge>
@@ -63,7 +63,7 @@ export function HeroSection({ config }: HeroSectionProps) {
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href={config.ctas.primary.href}
-              className={cn(buttonVariants({ size: "lg" }), "min-w-[160px]")}
+              className={cn(buttonVariants({ size: "lg" }), "min-w-40")}
             >
               {config.ctas.primary.label}
             </Link>
@@ -71,7 +71,7 @@ export function HeroSection({ config }: HeroSectionProps) {
               href={config.ctas.secondary.href}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "lg" }),
-                "min-w-[160px] text-muted-foreground hover:text-foreground",
+                "min-w-40 text-muted-foreground hover:text-foreground",
               )}
             >
               {config.ctas.secondary.label}
@@ -85,7 +85,8 @@ export function HeroSection({ config }: HeroSectionProps) {
         aria-hidden
         className="pointer-events-none absolute bottom-0 left-0 right-0 h-32"
         style={{
-          background: "linear-gradient(to bottom, transparent, var(--background))",
+          background:
+            "linear-gradient(to bottom, transparent, var(--background))",
         }}
       />
     </section>
