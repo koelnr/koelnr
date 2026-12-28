@@ -11,7 +11,7 @@ export const metadata = pageMetadata("Privacy", description, "/privacy");
 const { owner, location, email } = siteConfig;
 
 const mail = (
-  <a href={`mailto:${email}`} className="break-all font-medium underline underline-offset-4">
+  <a href={`mailto:${email}`} className="whitespace-nowrap font-medium underline underline-offset-4">
     {email}
   </a>
 );
@@ -25,20 +25,24 @@ const sections: { title: string; paragraphs: React.ReactNode[] }[] = [
     title: "What the site does with your information",
     paragraphs: [
       "This site has no accounts, no forms that send anything, no analytics and no cookies. The site itself stores nothing about you.",
-      "The contact form only opens your own email app with your answers filled in. Nothing leaves your device until you press send there. The copy button puts the same text on your clipboard.",
+      "The contact form puts your answers into an email for you to send. This site does not receive them. If your email opens in a web service such as Gmail, that service gets the text when it opens the draft. The copy button puts the same text on your clipboard.",
     ],
   },
   {
     title: "When you email me",
     paragraphs: [
       "Your name, email address and message arrive in the koelnr mailbox, which is hosted by Microsoft. I use them only to reply to you and to discuss the work.",
-      "How long I keep them: [Harsh to confirm: how long enquiry emails are kept]",
+      "I delete enquiry emails 12 months after the last message. If you become a client, I keep them while we work together and afterwards for as long as tax or contract records require.",
     ],
   },
   {
     title: "Asking for a copy or for deletion",
     paragraphs: [
-      <>You can ask for a copy of what I hold about you, or ask me to delete it. Write to {mail}.</>,
+      <>
+        You can ask for a copy of what I hold about you, or ask me to correct or delete it. I may have to keep some
+        records if the law requires it.
+      </>,
+      <>Write to {mail}.</>,
     ],
   },
   {

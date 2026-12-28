@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { composeBody, composeMailto } from "@/components/pages/email";
+import { composeBody, composeMailto, MAX_LINK, MAX_LINK_WINDOWS } from "@/components/pages/email";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/Field";
 import { contact } from "@/config/contact";
@@ -39,7 +39,8 @@ export function ContactForm() {
       ],
       value("name"),
     );
-    return { body, ...composeMailto(siteConfig.email, contact.subject, body) };
+    const limit = /Windows/.test(navigator.userAgent) ? MAX_LINK_WINDOWS : MAX_LINK;
+    return { body, ...composeMailto(siteConfig.email, contact.subject, body, limit) };
   }
 
   function writeEmail(event: React.FormEvent<HTMLFormElement>) {
@@ -55,7 +56,7 @@ export function ContactForm() {
     }
 
     setResult({
-      message: "Your email app should open with the message ready. Check it and press send there.",
+      message: `Your email app should open with the message ready to send. If nothing opens, copy the message and paste it into an email to ${siteConfig.email}.`,
       href: email.href,
     });
     window.location.href = email.href;
@@ -96,34 +97,36 @@ export function ContactForm() {
       <Field name="business" label={business.label} autoComplete="organization" />
       <Field name="name" label={name.label} autoComplete="name" />
 
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={!ready} className={buttonVariants()}>
-          {contact.submit} <i aria-hidden="true">↗</i>
-        </button>
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={(event) => copy(event.currentTarget.form!)}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Copy the message
-        </button>
-      </div>
-      <noscript>
-        <p className="font-medium">
-          This form needs JavaScript. You can write to {siteConfig.email} instead.
-        </p>
-      </noscript>
+      <div className="grid gap-3">
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={!ready} className={buttonVariants()}>
+            {contact.submit} <i aria-hidden="true">↗</i>
+          </button>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={(event) => copy(event.currentTarget.form!)}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Copy the message
+          </button>
+        </div>
+        <noscript>
+          <p className="font-medium">
+            This form needs JavaScript. You can write to {siteConfig.email} instead.
+          </p>
+        </noscript>
 
-      {/* Always in the page, so screen readers hear changes. */}
-      <div role="status" className="grid gap-3 empty:hidden">
-        {error && <p className="sr-only">{error}</p>}
-        {result.message && <p className="font-medium">{result.message}</p>}
-        {result.href && (
-          <a href={result.href} className={buttonVariants({ variant: "link", className: "justify-self-start" })}>
-            Open the email again
-          </a>
-        )}
+        {/* Always in the page, so screen readers hear changes. */}
+        <div role="status" className="grid gap-3 empty:hidden">
+          {error && <p className="sr-only">{error}</p>}
+          {result.message && <p className="font-medium">{result.message}</p>}
+          {result.href && (
+            <a href={result.href} className={buttonVariants({ variant: "link", className: "justify-self-start" })}>
+              Open the email again
+            </a>
+          )}
+        </div>
       </div>
       {result.body && (
         <textarea

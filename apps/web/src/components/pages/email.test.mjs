@@ -1,9 +1,10 @@
-// Run from apps/web: node --experimental-strip-types --test src/components/pages/email.test.mjs
+// Run with: pnpm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { composeBody, composeMailto, MAX_LINK } from "./email.ts";
+import { composeBody, composeMailto, MAX_LINK, MAX_LINK_WINDOWS } from "./email.ts";
 
-const link = (value) => composeMailto("a@b.com", "A job", composeBody([{ label: "The job", value }], "Asha"));
+const link = (value, limit = MAX_LINK_WINDOWS) =>
+  composeMailto("a@b.com", "A job", composeBody([{ label: "The job", value }], "Asha"), limit);
 const bodyOf = (href) => decodeURIComponent(href.split("&body=")[1]);
 
 test("line breaks, &, ₹, Hindi and Punjabi survive the link", () => {
@@ -19,11 +20,18 @@ test("empty answers are left out", () => {
   assert.equal(composeBody([{ label: "A", value: "  " }, { label: "B", value: "x" }], " "), "B:\r\nx");
 });
 
-test("length limit", () => {
-  const spare = MAX_LINK - link("x").href.length;
-  assert.equal(link("x".repeat(spare + 1)).tooLong, false);
-  assert.equal(link("x".repeat(spare + 2)).tooLong, true);
-  assert.equal(link("ह".repeat(250)).tooLong, true, "each Hindi letter costs 9 characters");
+for (const limit of [MAX_LINK_WINDOWS, MAX_LINK]) {
+  test(`length limit of ${limit}`, () => {
+    const spare = limit - link("x", limit).href.length;
+    assert.equal(link("x".repeat(spare + 1), limit).tooLong, false);
+    assert.equal(link("x".repeat(spare + 2), limit).tooLong, true);
+  });
+}
+
+test("600 Hindi letters fit outside Windows only", () => {
+  const value = "ह".repeat(600);
+  assert.equal(link(value, MAX_LINK).tooLong, false);
+  assert.equal(link(value, MAX_LINK_WINDOWS).tooLong, true);
 });
 
 test("a broken surrogate does not throw", () => {

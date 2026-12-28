@@ -5,7 +5,7 @@ import type { Drawing } from "@/types/site";
 // A project with no screenshot: its sample data as a plain ruled list, labelled as a drawing.
 export function DrawingSheet({ drawing, className }: { drawing: Drawing; className?: string }) {
   return (
-    <figure className={cn("bg-ground p-[clamp(14px,2.4vw,32px)]", className)}>
+    <figure className={cn("flex flex-col justify-center bg-ground p-[clamp(14px,2.4vw,32px)]", className)}>
       <div className="border bg-cell">
         <p className="word border-b p-4 text-[22px]">{drawing.title}</p>
         <ol>
