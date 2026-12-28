@@ -121,6 +121,8 @@ export function startHome(root: HTMLElement) {
   function restore({ el, stop, off }: NonNullable<typeof place>) {
     const at = (node: Element, block: ScrollLogicalPosition = "start") =>
       node.scrollIntoView({ block, behavior: "instant" });
+    // cleared here and not in layout(), which runs more than once for one resize
+    kept = null;
     if (el === services && stop >= 0) {
       if (zoom) return boardStops.jump(stop);
       if (stop < 1 || stop > cells.length) at(el);
@@ -152,7 +154,6 @@ export function startHome(root: HTMLElement) {
     scroller.H = 0;
     plain();
     slide = zoom = travel;
-    kept = null;
     pageStops.off = boardStops.off = false;
     services.toggleAttribute("data-travel", travel);
     work.toggleAttribute("data-slide", travel);
