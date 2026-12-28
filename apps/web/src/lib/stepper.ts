@@ -21,6 +21,11 @@ export class Scroller {
   H = 0;
   wheelAt = -1e9;
   wheelSize = 0;
+  wheelPeak = 0;
+  wheelDir = 0;
+  /** The gesture has died down, so a jump in size can be a new one. */
+  wheelFallen = false;
+  keyAt = -1e9;
   touchAt = -1e9;
   movedAt = 0;
   seenY = 0;
@@ -38,21 +43,38 @@ export class Scroller {
 
   wheel(e: Wheel, now: number) {
     if (!this.travel || e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-    // trackpads keep sending shrinking events after the fingers lift; a pause or a clear jump in size is a new scroll
+    // Trackpads keep sending shrinking events after the fingers lift. A new scroll is a pause, a turn, or a clear jump
+    // in size after the last one died down. A swipe that is still speeding up is the same scroll.
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
-    const fresh = now - this.wheelAt > 160 || size > this.wheelSize * 1.7 + 12;
+    const dir = Math.sign(e.deltaY);
+    const fresh =
+      now - this.wheelAt > 160 ||
+      (dir !== this.wheelDir && size > 4) ||
+      (this.wheelFallen && size > this.wheelSize * 1.7 + 12);
     this.wheelAt = now;
     this.wheelSize = fresh ? size : Math.max(size, this.wheelSize * 0.92);
+    this.wheelPeak = fresh ? size : Math.max(size, this.wheelPeak);
+    this.wheelFallen = !fresh && (this.wheelFallen || (this.wheelPeak > 30 && size < this.wheelPeak * 0.5));
+    if (fresh) this.wheelDir = dir;
     this.steppers.forEach((p) => p.wheel(e, fresh));
   }
 
   /** Arrow, Page and Space keys. dir is 1 or -1; returns true when the key was used here. */
-  key(dir: number) {
+  key(dir: number, now: number) {
+    // the browser may still be gliding from this key when a section is reached; that is not a scrollbar drag
+    this.keyAt = now;
+    this.interrupt();
     const p = this.steppers.find((s) => s.pinned() && s.stop >= 0);
     if (!p) return false;
     if (p.busy() || p.step(dir)) return true;
     p.letGo = true;
     return false;
+  }
+
+  /** A key or a press replaces whatever the last wheel or click was doing. */
+  interrupt() {
+    this.wheelAt = -1e9;
+    this.steppers.forEach((p) => (p.want = -1));
   }
 
   run(dt: number, now: number) {
@@ -73,6 +95,8 @@ export class Stepper {
   stop = -1;
   want = -1;
   letGo = false;
+  /** This section scrolls normally, whatever the rest of the page does. */
+  off = false;
 
   private s: Scroller;
   private sec: Box;
@@ -122,7 +146,7 @@ export class Stepper {
   }
   pinned() {
     const b = this.sec.getBoundingClientRect();
-    return this.s.travel && b.top <= 1 && b.bottom >= this.s.H - 1;
+    return this.s.travel && !this.off && b.top <= 1 && b.bottom >= this.s.H - 1;
   }
   nearest() {
     let n = 0;
@@ -148,6 +172,16 @@ export class Stepper {
     }
     this.go(i);
   }
+  /** Put the page and the picture on a stop at once, after the layout has moved. */
+  jump(i: number) {
+    this.stop = clamp(i, 0, this.last);
+    this.U = this.stops[this.stop];
+    this.glide = null;
+    this.want = -1;
+    this.letGo = false;
+    this.s.win.scrollTo({ top: this.y(this.stop), behavior: "instant" });
+    this.s.seenY = this.s.win.scrollY;
+  }
   /** False at either end: the page scrolls on as normal. */
   step(dir: number) {
     const n = this.stop + dir;
@@ -163,6 +197,7 @@ export class Stepper {
     }
   }
   wheel(e: Wheel, fresh: boolean) {
+    this.want = -1;
     if (!this.pinned() || this.stop < 0 || (this.letGo && !fresh)) return;
     if (!fresh || this.busy() || this.step(Math.sign(e.deltaY))) {
       if (e.cancelable) e.preventDefault();
@@ -170,19 +205,31 @@ export class Stepper {
   }
   run(dt: number, now: number, y: number, jump: number, moved: boolean) {
     const s = this.s;
-    if (this.pinned()) {
-      this.want = -1;
+    const carried = now - s.wheelAt < 400;
+    let held = this.pinned();
+    // A wheel gesture can outrun the section between two frames. It only carries you in: hold the stop it reached.
+    if (!held && s.travel && !this.off && carried && !this.letGo && this.want < 0) {
+      if (this.stop >= 0) held = true;
+      else {
+        const first = this.y(0);
+        const end = this.y(this.last);
+        held = (s.seenY < first - 1 && y > first) || (s.seenY > end + 1 && y < end);
+      }
+    }
+    if (this.want >= 0 && Math.abs(this.y(this.want) - y) < 2) this.want = -1; // a click's smooth scroll has arrived
+    if (held) {
+      const keyed = now - s.keyAt < 1000;
       if (this.stop < 0) {
         const end = s.seenY > y ? this.last : 0;
-        if (jump > s.H * 0.9) this.go(this.nearest());
+        if (!carried && !keyed && jump > s.H * 0.9) this.go(this.nearest());
         else {
           this.stop = end;
           this.U = this.stops[end];
           this.glide = null;
         }
       }
-      if (Math.abs(this.y(this.stop) - y) > 1 && !this.letGo) {
-        if (now - s.wheelAt < 400 || now - s.touchAt < 1500 || now - s.movedAt > 220)
+      if (this.want < 0 && Math.abs(this.y(this.stop) - y) > 1 && !this.letGo) {
+        if (carried || keyed || now - s.touchAt < 1500 || now - s.movedAt > 220)
           s.win.scrollTo({ top: this.y(this.stop), behavior: "instant" });
         else if (moved) {
           const n = this.nearest();
