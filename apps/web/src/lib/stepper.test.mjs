@@ -172,3 +172,76 @@ for (const [out, peak] of [[5, 80], [5, 300], [60, 300], [200, 700]]) {
     }
   });
 }
+
+// A wheel stream as it arrives: one event and one frame every 16ms, with no settling in between.
+function stream(t, deltas) {
+  for (const deltaY of deltas) {
+    const e = { deltaY, deltaX: 0, deltaMode: 0, ctrlKey: false, cancelable: true, cancelled: false };
+    e.preventDefault = () => (e.cancelled = true);
+    t.scroller.wheel(e, (t.now += 16));
+    if (!e.cancelled) t.win.scrollY += deltaY;
+    t.scroller.run(0.016, t.now);
+  }
+}
+const coast = (peak, decay = 0.95) => {
+  const d = [peak * 0.2, peak * 0.5, peak];
+  for (let v = peak * decay; v >= 1; v *= decay) d.push(v);
+  return d;
+};
+const inside = () => {
+  const t = five();
+  t.settle(TOP - 40);
+  t.settle(TOP);
+  return t;
+};
+const rest = (t) => t.settle(t.win.scrollY);
+
+for (const decay of [0.9, 0.95, 0.97]) {
+  for (const peak of [25, 40, 60, 120, 300]) {
+    test(`a second swipe of peak ${peak} steps again while the first (decay ${decay}) coasts`, () => {
+      const t = inside();
+      stream(t, coast(peak, decay).slice(0, 50)); // 800ms, or less if it has died away
+      if (coast(peak, decay).length < 50) t.now += (50 - coast(peak, decay).length) * 16;
+      assert.equal(t.p.stop, 1);
+      stream(t, coast(peak, decay));
+      rest(t);
+      assert.equal(t.p.stop, 2);
+    });
+  }
+}
+
+test("wheel notches half a second apart each move one stop", () => {
+  const t = inside();
+  for (const want of [1, 2, 3, 4]) {
+    stream(t, [100]);
+    for (let i = 0; i < 30; i++) t.scroller.run(0.016, (t.now += 16));
+    assert.equal(t.p.stop, want);
+  }
+});
+
+test("momentum with merged or uneven frames adds no step", () => {
+  for (const peak of [40, 120, 700]) {
+    const t = inside();
+    stream(t, coast(peak).map((d, i) => (i % 7 === 6 ? d * 2 : i % 5 === 4 ? d * 0.6 : d)));
+    rest(t);
+    assert.equal(t.p.stop, 1, `peak ${peak}`);
+  }
+});
+
+test("a swipe from 5 to 400px outside, peak 40 to 1200, only carries you in", () => {
+  for (const out of [5, 60, 200, 400])
+    for (const peak of [40, 80, 300, 700, 1200])
+      for (const [from, dir, want] of [
+        [TOP - out, 1, 0],
+        [TOP + H * 2 + out, -1, 4],
+      ]) {
+        const t = five();
+        t.settle(from);
+        gesture(t, swipe(peak).map((d) => d * dir));
+        const carried = dir > 0 ? t.win.scrollY >= TOP : t.win.scrollY <= TOP + H * 2;
+        if (!carried) continue; // too weak to reach the section
+        assert.deepEqual([t.p.stop, t.win.scrollY], [want, t.p.y(want)], `${out}px peak ${peak} dir ${dir}`);
+        gesture(t, [dir * 100]);
+        assert.equal(t.p.stop, want + dir, `next after ${out}px peak ${peak}`);
+      }
+});

@@ -20,11 +20,14 @@ export class Scroller {
   travel = false;
   H = 0;
   wheelAt = -1e9;
-  wheelSize = 0;
   wheelPeak = 0;
   wheelDir = 0;
   /** The gesture has died down, so a jump in size can be a new one. */
   wheelFallen = false;
+  /** The weakest pair of events since it died down: what a new swipe on top of the old one rises from. */
+  wheelLow = 0;
+  wheelLast = 0;
+  freshAt = -1e9;
   keyAt = -1e9;
   touchAt = -1e9;
   movedAt = 0;
@@ -43,19 +46,27 @@ export class Scroller {
 
   wheel(e: Wheel, now: number) {
     if (!this.travel || e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-    // Trackpads keep sending shrinking events after the fingers lift. A new scroll is a pause, a turn, or a clear jump
-    // in size after the last one died down. A swipe that is still speeding up is the same scroll.
+    // Trackpads keep sending shrinking events after the fingers lift. A new scroll is a pause, a turn, or a clear rise
+    // from the weakest point after the last one died down. A swipe that is still speeding up is the same scroll.
+    // Doubling allows for two frames arriving merged into one event.
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
     const dir = Math.sign(e.deltaY);
     const fresh =
       now - this.wheelAt > 160 ||
       (dir !== this.wheelDir && size > 4) ||
-      (this.wheelFallen && size > this.wheelSize * 1.7 + 12);
+      (this.wheelFallen && now - this.freshAt > 300 && size > this.wheelLow * 2 + 6);
     this.wheelAt = now;
-    this.wheelSize = fresh ? size : Math.max(size, this.wheelSize * 0.92);
     this.wheelPeak = fresh ? size : Math.max(size, this.wheelPeak);
-    this.wheelFallen = !fresh && (this.wheelFallen || (this.wheelPeak > 30 && size < this.wheelPeak * 0.5));
-    if (fresh) this.wheelDir = dir;
+    const fallen = !fresh && (this.wheelFallen || (this.wheelPeak > 15 && size < this.wheelPeak * 0.5));
+    // the stronger of each two events, so that one dropped frame does not set the floor
+    const pair = Math.max(size, this.wheelLast);
+    this.wheelLow = fallen && this.wheelFallen ? Math.min(this.wheelLow, pair) : pair;
+    this.wheelLast = size;
+    this.wheelFallen = fallen;
+    if (fresh) {
+      this.wheelDir = dir;
+      this.freshAt = now;
+    }
     this.steppers.forEach((p) => p.wheel(e, fresh));
   }
 
@@ -157,7 +168,8 @@ export class Stepper {
     return n;
   }
   busy() {
-    return !!this.glide && this.glide.t / this.glide.d < 0.6;
+    // long enough to swallow a double report, short enough that a deliberate scroll 0.4s later counts
+    return !!this.glide && this.glide.t < 0.35;
   }
   go(i: number, secs = 1.15) {
     this.stop = i;
