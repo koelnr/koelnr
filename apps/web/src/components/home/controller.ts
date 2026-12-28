@@ -266,6 +266,8 @@ export function startHome(root: HTMLElement) {
     (e) => {
       const t = e.target as Element;
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      // Tab scrolls to what it focuses; that scroll is not the visitor dragging the scrollbar.
+      if (e.key === "Tab") scroller.keyAt = performance.now();
       if (t.closest?.("input,textarea,select,[contenteditable]") || (e.key === " " && t.closest?.("button,a"))) return;
       const dir =
         ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey)
