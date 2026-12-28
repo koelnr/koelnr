@@ -257,7 +257,7 @@
   align-content: start;
   gap: 8px;
   margin-bottom: 18px;
-  font-size: clamp(30px, 5.6vw, 84px);
+  font-size: clamp(38px, 5.6vw, 84px);
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -280,6 +280,11 @@
   justify-content: space-between;
   gap: 16px 32px;
   font-size: 18px;
+}
+.outro a {
+  max-width: 100%;
+  padding-block: 10px;
+  white-space: normal;
 }
 .checks {
   display: grid;
