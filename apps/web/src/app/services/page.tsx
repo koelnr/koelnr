@@ -25,7 +25,10 @@ export default function ServicesPage() {
                   href={`#${service.slug}`}
                   className="flex h-full items-center justify-between gap-4 px-5 py-4 font-medium -outline-offset-4 hover:bg-ink hover:text-cell"
                 >
-                  {service.title} <span aria-hidden="true">↓</span>
+                  {service.title}{" "}
+                  <span aria-hidden="true" className="flex-none">
+                    ↓
+                  </span>
                 </a>
               </li>
             ))}

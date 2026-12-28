@@ -22,7 +22,9 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
   const project = projects.find((item) => item.slug === slug);
   if (!project) return {};
-  return pageMetadata(`${project.name}: ${project.title}`, project.summary, `/work/${slug}`);
+  const { name, title } = project;
+  const full = title.startsWith(name) ? title : `${name}: ${title}`;
+  return pageMetadata(full, project.summary, `/work/${slug}`);
 }
 
 const heading = "text-[clamp(28px,3.4vw,44px)]";

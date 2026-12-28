@@ -56,6 +56,7 @@ export default function WorkPage() {
         <PageIntro title={workPage.title} lede={workPage.lede} />
 
         {/* The three main products lead. */}
+        <h2 className="sr-only">Main products</h2>
         <article className="relative grid border-t lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="self-center">
             <Picture project={lead} sizes="(min-width: 1024px) 60vw, 100vw" preload />

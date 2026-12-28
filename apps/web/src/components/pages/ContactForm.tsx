@@ -76,7 +76,13 @@ export function ContactForm() {
   }
 
   return (
-    <form noValidate onSubmit={writeEmail} className="grid gap-6">
+    <form
+      noValidate
+      onSubmit={writeEmail}
+      // Editing an answer drops the last result, so its link and text are never out of date.
+      onInput={() => setResult({ message: "" })}
+      className="grid gap-6"
+    >
       <Field
         multiline
         name="job"
@@ -122,6 +128,7 @@ export function ContactForm() {
       {result.body && (
         <textarea
           readOnly
+          name="message"
           aria-label="Your message"
           value={result.body}
           onFocus={(event) => event.target.select()}
