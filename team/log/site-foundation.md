@@ -1,0 +1,1 @@
+2026-12-29 | site-foundation | Ada (Engineer), Marple (QA), Consigliere (Reviewer), Portia (Legal) | QA bugs sent back: none; review sent back one: shared Open Graph title and address on every page | Owner corrections: none | Wasted effort: the repo needed Bun, which wasn't installed, and main didn't build
