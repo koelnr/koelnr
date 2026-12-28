@@ -7,4 +7,3 @@ build
 .env
 .env.*
 !.env.example
-bun.lock

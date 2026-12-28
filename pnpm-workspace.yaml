@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+
+# Both ship prebuilt binaries, so their install scripts are not needed.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

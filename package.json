@@ -1,10 +1,6 @@
 {
   "name": "koelnr",
   "private": true,
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
@@ -13,7 +9,7 @@
     "clean": "turbo clean"
   },
   "devDependencies": {
-    "turbo": "latest"
+    "turbo": "2.11.17"
   },
-  "packageManager": "bun@1.2.8"
+  "packageManager": "pnpm@11.1.2"
 }
