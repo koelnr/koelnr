@@ -395,6 +395,7 @@
   background: var(--color-ground);
 }
 .work[data-slide] .pic {
+  width: 100%;
   max-height: calc(100dvh - 300px);
 }
 .work[data-slide] .shot {
