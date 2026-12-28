@@ -1,0 +1,1 @@
+2026-12-29 | inner-pages | Margaret (Engineer), Marple (QA), Consigliere (Reviewer), Portia (Legal) | QA bugs sent back: 4 minor (no help when no email app opens, short limit for Hindi and Punjabi, email address breaking mid-word, empty area on Work) | Owner corrections: enquiry emails kept for 12 months | Wasted effort: a pause at the usage limit during QA
