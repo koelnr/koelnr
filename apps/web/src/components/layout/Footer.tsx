@@ -25,7 +25,7 @@ export function Footer() {
         </a>
       </nav>
       <p className="text-[15px] text-quiet">
-        © {footer.year} {owner}, {location}. {footer.note}
+        © {footer.year} {owner}, {location}. {footer.note} Other product names belong to their owners.
       </p>
     </footer>
   );
