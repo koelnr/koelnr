@@ -541,8 +541,15 @@
 .rules h3 {
   font-size: clamp(22px, 2.4vw, 32px);
 }
-.rules h3 span {
+.rules h3 span,
+.steps h3 span {
   font-weight: inherit;
+}
+.big h3 span::before {
+  align-self: flex-start;
+  width: 0.34em;
+  height: 0.34em;
+  margin-top: 0.3em;
 }
 .rules li.big {
   position: relative;
