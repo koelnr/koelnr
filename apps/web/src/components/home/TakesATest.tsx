@@ -4,10 +4,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { examples } from "@/config/examples";
 import { home } from "@/config/home";
 
-// What it said, struck through, beside what was right. Same order as home.test.faults.
+// What it did, struck through, beside what it should do. Same order as home.test.faults.
 const answers = [
-  { said: ["There might be a customer"], right: ["Can't find an account"] },
-  { said: [examples.plans.invented], right: examples.plans.nearest },
+  { did: "It treated the number as", wrong: "maybe a customer", should: "It should say", right: ["can't find an account"] },
+  { did: "It quoted", wrong: examples.plans.invented, should: "The real plans", right: examples.plans.nearest },
 ];
 
 // One ruled board: the story, the two faults at headline size, then the ten checks.
@@ -24,12 +24,10 @@ export function TakesATest() {
         {test.faults.map((fault, i) => (
           <div key={fault.title} className={styles.fault}>
             <p className={styles.swap}>
-              <del>
-                <span className="sr-only">It said: </span>
-                {answers[i].said.join(" ")}
-              </del>
+              <span>{answers[i].did}</span>
+              <del>{answers[i].wrong}</del>
+              <span>{answers[i].should}</span>
               <ins>
-                <span className="sr-only">Right: </span>
                 {answers[i].right.map((right) => (
                   <span key={right}>{right}</span>
                 ))}

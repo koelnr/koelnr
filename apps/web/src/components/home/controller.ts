@@ -51,6 +51,12 @@ export function startHome(root: HTMLElement) {
   let cur = -1;
   let flat = false;
   let slide = false;
+  /** The board is zoomed through: travelling, and it fits the window. */
+  let zoom = false;
+  // Where a relayout just put a section that scrolls normally, kept until the visitor moves.
+  let kept: { el: Element; stop: number; y: number; x: number } | null = null;
+  const stays = (el: Element) =>
+    kept?.el === el && Math.abs(scrollY - kept.y) < 2 && Math.abs(rail.scrollLeft - kept.x) < 2;
   let shape = "";
   let place: { el: Element; stop: number; off: number } | null = null;
   const whead = q("[data-whead]");
@@ -72,7 +78,7 @@ export function startHome(root: HTMLElement) {
     cells.forEach((c, i) => {
       c.toggleAttribute("data-on", i === opened);
       const b = q("button", c);
-      if (scroller.travel) b.removeAttribute("aria-expanded");
+      if (zoom) b.removeAttribute("aria-expanded");
       else b.setAttribute("aria-expanded", String(i === opened));
     });
 
@@ -94,8 +100,9 @@ export function startHome(root: HTMLElement) {
       const r = el.getBoundingClientRect();
       if (r.top > mid || r.bottom <= mid) continue;
       let stop = -1;
-      if (el === services) {
-        if (scroller.travel) stop = boardStops.stop;
+      if (kept && stays(el)) stop = kept.stop;
+      else if (el === services) {
+        if (zoom) stop = boardStops.stop;
         else if (opened >= 0) stop = opened + 1;
         else if (r.top > -head.offsetHeight) stop = 0;
         else {
@@ -115,16 +122,20 @@ export function startHome(root: HTMLElement) {
     const at = (node: Element, block: ScrollLogicalPosition = "start") =>
       node.scrollIntoView({ block, behavior: "instant" });
     if (el === services && stop >= 0) {
-      if (scroller.travel) return boardStops.jump(stop);
-      if (stop < 1 || stop > cells.length) return at(el);
-      opened = stop - 1;
-      expanded();
-      if (still) cells.forEach((_, j) => flip(j, j === opened));
-      at(cells[opened], "center");
+      if (zoom) return boardStops.jump(stop);
+      if (stop < 1 || stop > cells.length) at(el);
+      else {
+        opened = stop - 1;
+        expanded();
+        if (still) cells.forEach((_, j) => flip(j, j === opened));
+        at(cells[opened], "center");
+      }
+      kept = { el, stop, y: scrollY, x: rail.scrollLeft };
     } else if (el === work && stop >= 0) {
       if (slide) return pageStops.jump(stop);
       at(el);
       rail.scrollTo({ left: shots[stop].offsetLeft - shots[0].offsetLeft, behavior: "instant" });
+      kept = { el, stop, y: scrollY, x: rail.scrollLeft };
     } else {
       const r = el.getBoundingClientRect();
       scrollTo({ top: r.top + scrollY - off * r.height, behavior: "instant" });
@@ -140,8 +151,9 @@ export function startHome(root: HTMLElement) {
     scroller.travel = travel;
     scroller.H = 0;
     plain();
-    slide = travel;
-    pageStops.off = false;
+    slide = zoom = travel;
+    kept = null;
+    pageStops.off = boardStops.off = false;
     services.toggleAttribute("data-travel", travel);
     work.toggleAttribute("data-slide", travel);
     if (travel) {
@@ -154,6 +166,24 @@ export function startHome(root: HTMLElement) {
       area.style.cssText = `position:absolute;left:${px}px;top:${top}px;width:${W - px * 2}px;height:${H - top - 28}px`;
       G = { W, H, px, top, bw: W - px * 2, bh: H - top - 28, th: tell.offsetHeight };
       scroller.H = H;
+      // A window too short for the board's text scrolls it normally.
+      zoom = cells.every(
+        (c) => q("[data-summary]", c).getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 1,
+      );
+      if (!zoom) {
+        boardStops.off = true;
+        services.removeAttribute("data-travel");
+        area.style.cssText = "";
+      }
+      // A window too short for the pinned projects gets the swipe row instead.
+      if (whead.offsetHeight + track.offsetHeight > H) {
+        slide = false;
+        pageStops.off = true;
+        work.removeAttribute("data-slide");
+      }
+    }
+    if (zoom) {
+      const { W, H } = G;
       const rest = { cx: G.bw / 2, cy: G.bh / 2, s: 1, rest: true };
       keys = [{ u: 0, ...rest }];
       const stops = [0];
@@ -172,12 +202,6 @@ export function startHome(root: HTMLElement) {
       stops.push(u);
       boardStops.stops = stops;
       services.style.height = `${H + u * H * 0.5}px`;
-      // A window too short for the pinned projects gets the swipe row instead.
-      if (whead.offsetHeight + track.offsetHeight > H) {
-        slide = false;
-        pageStops.off = true;
-        work.removeAttribute("data-slide");
-      }
     }
     if (slide) {
       const { W, H } = G;
@@ -194,7 +218,7 @@ export function startHome(root: HTMLElement) {
     sig = "";
     scroller.steppers.forEach((p) => p.reset());
     // Only a change of mode or size moves things; a phone's address bar changing the height does not.
-    const now = [travel, slide, phone, still, flat, innerWidth, travel ? innerHeight : 0].join();
+    const now = [travel, zoom, slide, phone, still, flat, innerWidth, travel ? innerHeight : 0].join();
     if (shape && now !== shape && was) restore(was);
     else if (shape && scrollY !== y) scrollTo({ top: y, behavior: "instant" });
     shape = now;
@@ -207,7 +231,7 @@ export function startHome(root: HTMLElement) {
   }
 
   function choose(i: number) {
-    if (scroller.travel) return boardStops.visit(i + 1);
+    if (zoom) return boardStops.visit(i + 1);
     opened = opened === i ? -1 : i;
     expanded();
     if (still) cells.forEach((_, j) => flip(j, j === opened));
@@ -240,7 +264,7 @@ export function startHome(root: HTMLElement) {
       () => {
         if (!b.matches(":focus-visible")) return;
         hover = i;
-        if (!scroller.travel) return;
+        if (!zoom) return;
         const s = boardStops.stop;
         // Zoomed in: glide to the focused cell. Coming from outside the section: show the whole board.
         if (boardStops.pinned() && s > 0 && s <= cells.length) boardStops.visit(i + 1);
@@ -344,6 +368,10 @@ export function startHome(root: HTMLElement) {
         panels.forEach((p, i) => p.toggleAttribute("data-on", i === zoomed));
       }
     }
+    return { zoomed, mix, apart };
+  }
+
+  function slideFrame() {
     const w = work.getBoundingClientRect();
     if (slide && w.top < innerHeight && w.bottom > 0) {
       const v = pageStops.U;
@@ -356,12 +384,12 @@ export function startHome(root: HTMLElement) {
         s.style.transform = d ? `rotateY(${(-d * 30 * TILT).toFixed(2)}deg)` : "";
       });
     }
-    return { zoomed, mix, apart };
   }
 
   function counter() {
     let n = 0;
     if (slide) n = Math.round(pageStops.U);
+    else if (kept && kept.el === work && Math.abs(rail.scrollLeft - kept.x) < 2) n = kept.stop;
     else {
       const x = rail.scrollLeft;
       let best = 1e9;
@@ -392,7 +420,8 @@ export function startHome(root: HTMLElement) {
     let state = { zoomed: -1, mix: 0, apart: 0 };
     if (scroller.travel) {
       scroller.run(dt, performance.now());
-      state = travelFrame();
+      if (zoom) state = travelFrame();
+      slideFrame();
     }
     counter();
 
