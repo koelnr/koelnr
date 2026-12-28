@@ -16,7 +16,7 @@ export default function HomePage() {
           <h1 className="max-w-[11em]">{opening.title}</h1>
         </div>
         <div className="flex flex-col border-l max-sm:flex-row max-sm:items-center max-sm:border-l-0 max-sm:border-t">
-          <p className="mx-auto flex-1 py-[26px] font-medium leading-tight [writing-mode:vertical-rl] first-letter:lowercase max-sm:m-0 max-sm:px-[22px] max-sm:py-3.5 max-sm:[writing-mode:horizontal-tb]">
+          <p className="ml-auto mr-auto flex-1 pb-[26px] pt-[26px] font-medium leading-tight [writing-mode:vertical-rl] first-letter:lowercase max-sm:ml-0 max-sm:pl-[22px] max-sm:pr-[22px] max-sm:pb-3.5 max-sm:pt-3.5 max-sm:[writing-mode:horizontal-tb]">
             {opening.side[0]}
             <br />
             {opening.side[1]}
@@ -34,7 +34,7 @@ export default function HomePage() {
           </a>
         </div>
         <div className="col-span-full flex flex-wrap items-center justify-between gap-x-12 gap-y-5 border-t px-[clamp(22px,3.4vw,44px)] py-[clamp(20px,2.6vw,32px)]">
-          <p className="max-w-[46ch] text-lg">{opening.lede}</p>
+          <p className="max-w-[46ch] text-lg leading-normal">{opening.lede}</p>
           <Link href={siteConfig.cta.href} className={buttonVariants()}>
             {siteConfig.cta.label} <i aria-hidden="true">↗</i>
           </Link>
