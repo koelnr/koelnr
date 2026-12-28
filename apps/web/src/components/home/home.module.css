@@ -548,6 +548,12 @@
   min-height: 12em;
 }
 
+@media (min-width: 1280px) {
+  .steps li > div {
+    min-height: 9em;
+  }
+}
+
 /* rules: one board, unequal cells */
 .rules ul {
   display: grid;
@@ -599,8 +605,8 @@
 }
 .big canvas {
   position: absolute;
-  right: -8%;
-  bottom: -17%;
+  right: -18%;
+  bottom: -19%;
   width: 78%;
   height: 102%;
 }
@@ -787,8 +793,9 @@
   }
   .big canvas {
     right: -10%;
+    bottom: -8%;
     width: 104%;
-    height: 70%;
+    height: 68%;
   }
   .cell > p,
   .about {
