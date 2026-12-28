@@ -1,55 +1,22 @@
-# koelnr/apps/web
+# apps/web
 
-The public-facing marketing and portfolio site for Koelnr, built with Next.js.
-
-Live at [koelnr.com](https://koelnr.com).
-
-## What's on the site
-
-A single-page landing experience built around Koelnr's venture studio identity:
-
-- **Hero** — studio positioning and primary CTAs
-- **Trust Strip** — key stats (active ventures, cities, operating model)
-- **What We Build** — the three business categories Koelnr focuses on
-- **Ventures** — current portfolio with status (live / building / stealth)
-- **How We Build** — five-step process from spotting gaps to scaling
-- **Philosophy** — the operating credo behind every venture
-- **CTA + Footer** — contact and navigation
-
-## Stack
-
-- [Next.js](https://nextjs.org) 16 (App Router) with React 19
-- [Tailwind CSS](https://tailwindcss.com) v4
-- [GSAP](https://gsap.com) with ScrollTrigger for scroll animations
-- [shadcn/ui](https://ui.shadcn.com) base components
-- TypeScript (strict)
-
-## Architecture
-
-All site content lives in `src/config/` as typed TypeScript objects. Components are purely presentational and read from config — updating copy, stats, or venture details only requires editing config files.
-
-```
-src/
-├── app/            # Next.js App Router (page, layout)
-├── components/
-│   ├── layout/     # Navbar, Footer
-│   ├── sections/   # One component per page section
-│   └── shared/     # Container, SectionHeader, GSAPReveal
-├── config/         # All site content (site, homepage, navigation, socials, contact)
-└── types/          # TypeScript interfaces for config shapes
-```
-
-## Getting Started
+The koelnr website: Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript.
 
 ```bash
-bun install
-bun run dev
+pnpm dev
+pnpm --filter web build && pnpm --filter web start
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+## Where things are
 
-To run from the monorepo root:
+- `src/config/`: all wording and content. `examples.ts` holds what is specific to India.
+- `src/app/globals.css`: colours, type and the `px-page` side spacing.
+- `src/components/`: header, footer, logo, "needs a person" marker, form field, button classes.
+- `src/app/layout.tsx` provides `<main>`, so pages don't add their own.
 
-```bash
-bun run dev --filter=web
-```
+## Rules
+
+- Headings are lowercased by CSS. Never type content in lowercase.
+- Red marks only what a person decides, or a form field that needs fixing.
+- Geist comes from `geist/css/sans.css`, not the framework's font loader.
+- `three` is pinned to 0.147.0: the approved look depends on its lighting.
