@@ -123,12 +123,12 @@ export default function ServicesPage() {
               <p className={`${lead} mt-6`}>{service.description}</p>
               <p className={`${how} mt-4`}>{service.how}</p>
             </div>
-            <dl className="contents">
-              <div className="grid content-start border-t">
-                <Suits service={service} className="border-b" />
-                <Proof service={service} />
-              </div>
-              <Stays service={service} className="border-t" />
+            <dl className="grid content-start border-t">
+              <Suits service={service} className="border-b" />
+              <Proof service={service} />
+            </dl>
+            <dl className="border-t">
+              <Stays service={service} />
             </dl>
           </section>
         ))}
@@ -156,15 +156,15 @@ export default function ServicesPage() {
             {phone.description}
           </p>
         </div>
-        <dl>
-          <div className="grid border-t md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <p className={`${how} ${cell}`}>{phone.how}</p>
-            <div className="grid content-start border-t md:border-l md:border-t-0">
-              <Suits service={phone} className="border-b" />
-              <Proof service={phone} />
-            </div>
-          </div>
-          <Stays service={phone} className="border-t bg-ground md:px-11 [&_dd]:text-[clamp(20px,2.4vw,30px)]" />
+        <div className="grid border-t md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <p className={`${how} ${cell}`}>{phone.how}</p>
+          <dl className="grid content-start border-t md:border-l md:border-t-0">
+            <Suits service={phone} className="border-b" />
+            <Proof service={phone} />
+          </dl>
+        </div>
+        <dl className="border-t">
+          <Stays service={phone} className="bg-ground md:px-11 [&_dd]:text-[clamp(20px,2.4vw,30px)]" />
         </dl>
       </Sheet>
 

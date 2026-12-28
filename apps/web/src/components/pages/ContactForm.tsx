@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { composeBody, composeMailto, MAX_LINK, MAX_LINK_WINDOWS } from "@/components/pages/email";
 import { buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/Field";
@@ -24,8 +25,11 @@ export function ContactForm() {
     const value = (key: string) => String(data.get(key) ?? "");
 
     if (!value("job").trim()) {
-      setError("Tell me the job first. A line is enough.");
-      setResult({ message: "" });
+      // Rendered before the focus moves, so the field is read out with its error. That is the one announcement.
+      flushSync(() => {
+        setError("Tell me the job first. A line is enough.");
+        setResult({ message: "" });
+      });
       form.querySelector<HTMLElement>("[name=job]")?.focus();
       return null;
     }
@@ -65,8 +69,11 @@ export function ContactForm() {
   async function copy(form: HTMLFormElement) {
     const email = compose(form);
     if (!email) return;
+    // Empty the status first, or a second "Copied." changes nothing and is not read out.
+    setResult({ message: "" });
     try {
       await navigator.clipboard.writeText(email.body);
+      await new Promise((resolve) => setTimeout(resolve, 100));
       setResult({ message: `Copied. Paste it into a new email to ${siteConfig.email}.` });
     } catch {
       setResult({
@@ -118,8 +125,7 @@ export function ContactForm() {
         </noscript>
 
         {/* Always in the page, so screen readers hear changes. */}
-        <div role="status" className="grid gap-3 empty:hidden">
-          {error && <p className="sr-only">{error}</p>}
+        <div role="status" className="grid gap-3 empty:sr-only">
           {result.message && <p className="font-medium">{result.message}</p>}
           {result.href && (
             <a href={result.href} className={buttonVariants({ variant: "link", className: "justify-self-start" })}>
