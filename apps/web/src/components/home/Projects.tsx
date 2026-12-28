@@ -10,7 +10,7 @@ export function Projects() {
   return (
     <section id="work" className={styles.work} data-work>
       <div className={styles.hold} data-hold>
-        <div className={styles.whead}>
+        <div className={styles.whead} data-whead>
           <h2>{home.workSection.title}</h2>
           <Link href="/work" className={buttonVariants({ variant: "link", className: styles.all })}>
             See the rest of my work

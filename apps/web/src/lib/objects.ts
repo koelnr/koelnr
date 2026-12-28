@@ -294,23 +294,81 @@ export class Obj {
   }
 }
 
-/** Throws when WebGL is not available. */
-export function createObjects(canvases: HTMLCanvasElement[], colours: Palette) {
-  const gl = new T.WebGLRenderer({ antialias: true, alpha: true });
-  gl.setPixelRatio(1);
-  gl.setSize(MAX, MAX, false);
-  gl.outputEncoding = T.sRGBEncoding;
-  gl.shadowMap.enabled = true;
-  gl.shadowMap.type = T.PCFSoftShadowMap;
-  gl.setClearColor(0, 0);
-  gl.setScissorTest(true);
-  const all = canvases.map((cv) => new Obj(cv, gl, colours));
+const idle = (run: () => void) => {
+  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 1000 });
+  else setTimeout(run, 50);
+};
+
+/**
+ * Builds each object only when its canvas comes near the view, one per idle slot. The renderer is made with the first
+ * one; onFail is called if WebGL is not available.
+ */
+export function createObjects(
+  canvases: HTMLCanvasElement[],
+  colours: Palette,
+  onBuilt: (o: Obj) => void,
+  onFail: (err: unknown) => void,
+) {
+  const all: Obj[] = [];
+  const queue: HTMLCanvasElement[] = [];
+  let gl: T.WebGLRenderer | null = null;
+  let waiting = false;
+  let dead = false;
+
+  const renderer = () => {
+    const r = new T.WebGLRenderer({ antialias: true, alpha: true });
+    r.setPixelRatio(1);
+    r.setSize(MAX, MAX, false);
+    r.outputEncoding = T.sRGBEncoding;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = T.PCFSoftShadowMap;
+    r.setClearColor(0, 0);
+    r.setScissorTest(true);
+    return r;
+  };
+  // One piece of work per slot: first the renderer, then an object at a time.
+  const work = () => {
+    waiting = false;
+    if (dead || !queue.length) return;
+    try {
+      if (!gl) gl = renderer();
+      else {
+        const o = new Obj(queue.shift()!, gl, colours);
+        all.push(o);
+        onBuilt(o);
+      }
+    } catch (err) {
+      dead = true;
+      return onFail(err);
+    }
+    schedule();
+  };
+  const schedule = () => {
+    if (waiting || !queue.length) return;
+    waiting = true;
+    idle(work);
+  };
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        near.unobserve(e.target);
+        queue.push(e.target as HTMLCanvasElement);
+      }
+      schedule();
+    },
+    { rootMargin: "300px" },
+  );
+  canvases.forEach((cv) => near.observe(cv));
+
   return {
     all,
     dispose() {
+      dead = true;
+      near.disconnect();
       all.forEach((o) => o.dispose());
-      gl.dispose();
-      gl.forceContextLoss();
+      gl?.dispose();
+      gl?.forceContextLoss();
     },
   };
 }

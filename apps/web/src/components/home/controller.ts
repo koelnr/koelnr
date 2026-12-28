@@ -49,10 +49,16 @@ export function startHome(root: HTMLElement) {
   let opened = -1;
   let told = -1;
   let cur = -1;
+  let flat = false;
+  let slide = false;
+  let shape = "";
+  let place: { el: Element; stop: number; off: number } | null = null;
+  const whead = q("[data-whead]");
   const ptr = { x: 0.5, y: 0.4 };
   let objects: Obj[] = [];
-  let cellObjects: (Obj | undefined)[] = [];
+  const cellObjects: (Obj | undefined)[] = [];
   let dispose3d = () => {};
+  const timers: (() => void)[] = [];
 
   const flip = (i: number, on: boolean) => {
     const o = cellObjects[i];
@@ -81,13 +87,61 @@ export function startHome(root: HTMLElement) {
     });
   }
 
+  // What the visitor is looking at, noted every frame so that a relayout can put it back.
+  function locate(): typeof place {
+    const mid = innerHeight / 2;
+    for (const el of root.children) {
+      const r = el.getBoundingClientRect();
+      if (r.top > mid || r.bottom <= mid) continue;
+      let stop = -1;
+      if (el === services) {
+        if (scroller.travel) stop = boardStops.stop;
+        else if (opened >= 0) stop = opened + 1;
+        else if (r.top > -head.offsetHeight) stop = 0;
+        else {
+          const off = (c: Element) => {
+            const b = c.getBoundingClientRect();
+            return Math.abs(b.top + b.height / 2 - mid);
+          };
+          stop = cells.reduce((best, c, i) => (off(c) < off(cells[best]) ? i : best), 0) + 1;
+        }
+      } else if (el === work) stop = slide ? pageStops.stop : cur;
+      return { el, stop, off: r.top / r.height };
+    }
+    return null;
+  }
+
+  function restore({ el, stop, off }: NonNullable<typeof place>) {
+    const at = (node: Element, block: ScrollLogicalPosition = "start") =>
+      node.scrollIntoView({ block, behavior: "instant" });
+    if (el === services && stop >= 0) {
+      if (scroller.travel) return boardStops.jump(stop);
+      if (stop < 1 || stop > cells.length) return at(el);
+      opened = stop - 1;
+      expanded();
+      if (still) cells.forEach((_, j) => flip(j, j === opened));
+      at(cells[opened], "center");
+    } else if (el === work && stop >= 0) {
+      if (slide) return pageStops.jump(stop);
+      at(el);
+      rail.scrollTo({ left: shots[stop].offsetLeft - shots[0].offsetLeft, behavior: "instant" });
+    } else {
+      const r = el.getBoundingClientRect();
+      scrollTo({ top: r.top + scrollY - off * r.height, behavior: "instant" });
+    }
+  }
+
   function layout() {
     still = motionOff.matches;
     phone = narrow.matches;
-    const travel = !still && !phone && innerHeight >= 480;
+    const travel = !still && !phone && !flat && innerHeight >= 480;
+    const y = scrollY;
+    const was = place;
     scroller.travel = travel;
     scroller.H = 0;
     plain();
+    slide = travel;
+    pageStops.off = false;
     services.toggleAttribute("data-travel", travel);
     work.toggleAttribute("data-slide", travel);
     if (travel) {
@@ -118,6 +172,15 @@ export function startHome(root: HTMLElement) {
       stops.push(u);
       boardStops.stops = stops;
       services.style.height = `${H + u * H * 0.5}px`;
+      // A window too short for the pinned projects gets the swipe row instead.
+      if (whead.offsetHeight + track.offsetHeight > H) {
+        slide = false;
+        pageStops.off = true;
+        work.removeAttribute("data-slide");
+      }
+    }
+    if (slide) {
+      const { W, H } = G;
       const wide = Math.max(0, track.scrollWidth - work.clientWidth);
       xs = shots.map((c, i) =>
         i === shots.length - 1 ? wide : i ? clamp(c.offsetLeft + c.offsetWidth / 2 - W / 2, 0, wide) : 0,
@@ -130,11 +193,16 @@ export function startHome(root: HTMLElement) {
     if (!still) cells.forEach((_, i) => flip(i, false));
     sig = "";
     scroller.steppers.forEach((p) => p.reset());
+    // Only a change of mode or size moves things; a phone's address bar changing the height does not.
+    const now = [travel, slide, phone, still, flat, innerWidth, travel ? innerHeight : 0].join();
+    if (shape && now !== shape && was) restore(was);
+    else if (shape && scrollY !== y) scrollTo({ top: y, behavior: "instant" });
+    shape = now;
   }
 
   function goTo(n: number) {
     n = clamp(n, 0, shots.length - 1);
-    if (scroller.travel) pageStops.visit(n);
+    if (slide) pageStops.visit(n);
     else rail.scrollTo({ left: shots[n].offsetLeft - shots[0].offsetLeft, behavior: still ? "auto" : "smooth" });
   }
 
@@ -172,8 +240,11 @@ export function startHome(root: HTMLElement) {
       () => {
         if (!b.matches(":focus-visible")) return;
         hover = i;
+        if (!scroller.travel) return;
         const s = boardStops.stop;
-        if (scroller.travel && s > 0 && s <= cells.length && s !== i + 1) boardStops.visit(i + 1);
+        // Zoomed in: glide to the focused cell. Coming from outside the section: show the whole board.
+        if (boardStops.pinned() && s > 0 && s <= cells.length) boardStops.visit(i + 1);
+        else if (!boardStops.pinned()) boardStops.visit(services.getBoundingClientRect().top > 0 ? 0 : cells.length + 1);
       },
       { signal },
     );
@@ -183,7 +254,7 @@ export function startHome(root: HTMLElement) {
     s.addEventListener(
       "focusin",
       (e) => {
-        if (scroller.travel && (e.target as Element).matches(":focus-visible") && pageStops.stop !== i) pageStops.visit(i);
+        if (slide && (e.target as Element).matches(":focus-visible") && pageStops.stop !== i) pageStops.visit(i);
       },
       { signal },
     ),
@@ -202,10 +273,12 @@ export function startHome(root: HTMLElement) {
           : ["ArrowUp", "PageUp"].includes(e.key) || e.key === " "
             ? -1
             : 0;
-      if (dir && scroller.key(dir)) e.preventDefault();
+      if (dir && scroller.key(dir, performance.now())) e.preventDefault();
     },
     { signal },
   );
+  // A press (skip link, scrollbar) ends any leftover wheel momentum's claim on the page.
+  addEventListener("pointerdown", () => scroller.interrupt(), { capture: true, passive: true, signal });
   addEventListener("touchend", () => (scroller.touchAt = performance.now()), { passive: true, signal });
   addEventListener(
     "pointermove",
@@ -234,8 +307,8 @@ export function startHome(root: HTMLElement) {
     if (!a.rest && !b.rest) mix = a.i === b.i ? 1 : Math.abs(1 - f * 2);
     else mix = a.rest && b.rest ? 0 : a.rest ? f : 1 - f;
     apart = a.i === b.i && a.i !== undefined ? t : a.i !== undefined && f < 0.5 ? 1 - f * 2 : 0;
-    if (now !== sig) {
-      sig = now;
+    if (now + !boardStops.glide !== sig) {
+      sig = now + !boardStops.glide;
       const dip = 1 - 0.2 * Math.sin(Math.PI * f);
       const s =
         a.s === b.s ? a.s * (a.i === b.i ? 1 : dip) : Math.exp(lerp(Math.log(a.s), Math.log(b.s), f));
@@ -251,7 +324,9 @@ export function startHome(root: HTMLElement) {
       head.style.visibility = z > 0.33 ? "hidden" : "";
       cells.forEach((c, i) => {
         const o = cellObjects[i];
-        if (o && o.zoom !== scale) {
+        // Redrawing all six on every frame of a glide drops frames: only when the sharpness step changes, or at rest.
+        const step = (v: number) => (v > 1.9 ? 3 : v > 1.15 ? 2 : 1);
+        if (o && o.zoom !== scale && (!boardStops.glide || step(o.zoom) !== step(scale))) {
           o.zoom = scale;
           o.dirty = true;
         }
@@ -268,7 +343,7 @@ export function startHome(root: HTMLElement) {
       }
     }
     const w = work.getBoundingClientRect();
-    if (w.top < innerHeight && w.bottom > 0) {
+    if (slide && w.top < innerHeight && w.bottom > 0) {
       const v = pageStops.U;
       const i0 = Math.min(shots.length - 1, Math.floor(v));
       const i1 = Math.min(shots.length - 1, i0 + 1);
@@ -284,7 +359,7 @@ export function startHome(root: HTMLElement) {
 
   function counter() {
     let n = 0;
-    if (scroller.travel) n = Math.round(pageStops.U);
+    if (slide) n = Math.round(pageStops.U);
     else {
       const x = rail.scrollLeft;
       let best = 1e9;
@@ -361,6 +436,7 @@ export function startHome(root: HTMLElement) {
       }
       o.step(k, still);
     });
+    place = locate();
   }
 
   root.setAttribute("data-js", "");
@@ -374,37 +450,62 @@ export function startHome(root: HTMLElement) {
   layout();
   raf = requestAnimationFrame(frame);
 
-  // three.js arrives after the text, in its own chunk.
-  import("@/lib/objects")
-    .then(({ createObjects }) => {
-      if (signal.aborted) return;
-      const css = getComputedStyle(document.documentElement);
-      const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
-      const made = createObjects(qa<HTMLCanvasElement>("canvas[data-obj]"), {
-        paper: v("paper"),
-        pale: v("pale"),
-        dark: v("dark"),
-        red: v("red"),
-        edge: v("ink"),
-      });
-      objects = made.all;
-      dispose3d = made.dispose;
-      cellObjects = cells.map((c) => objects.find((o) => c.contains(o.cv)));
-      if (!motionOff.matches) objects.forEach((o) => (o.e = 1));
-      sig = "";
-    })
-    .catch((err) => {
-      root.setAttribute("data-flat", "");
-      console.warn("3D is unavailable", err);
-    });
+  const seen = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.setAttribute("data-drawn", "");
+        seen.unobserve(e.target);
+      }),
+    { threshold: 0.25 },
+  );
+  qa("[data-draw]").forEach((el) => seen.observe(el));
+
+  // three.js arrives after the page has loaded and painted, in its own chunk, and builds one object at a time.
+  const noWebgl = (err: unknown) => {
+    console.warn("3D is unavailable", err);
+    flat = true;
+    root.setAttribute("data-flat", "");
+    layout();
+  };
+  const load3d = () =>
+    import("@/lib/objects")
+      .then(({ createObjects }) => {
+        if (signal.aborted) return;
+        const css = getComputedStyle(document.documentElement);
+        const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
+        const made = createObjects(
+          qa<HTMLCanvasElement>("canvas[data-obj]"),
+          { paper: v("paper"), pale: v("pale"), dark: v("dark"), red: v("red"), edge: v("ink") },
+          (o) => {
+            const i = cells.findIndex((c) => c.contains(o.cv));
+            if (i >= 0) cellObjects[i] = o;
+            if (!motionOff.matches) o.e = 1;
+            sig = "";
+          },
+          noWebgl,
+        );
+        objects = made.all;
+        dispose3d = made.dispose;
+      })
+      .catch(noWebgl);
+  const afterPaint = () => {
+    const id = setTimeout(load3d, 200);
+    timers.push(() => clearTimeout(id));
+  };
+  if (document.readyState === "complete") afterPaint();
+  else addEventListener("load", afterPaint, { once: true, signal });
 
   return () => {
     off.abort();
     ro.disconnect();
     cancelAnimationFrame(raf);
+    seen.disconnect();
+    timers.forEach((stop) => stop());
     dispose3d();
     opened = -1;
     scroller.travel = false;
+    qa("[data-draw]").forEach((el) => el.removeAttribute("data-drawn"));
     plain();
     expanded();
     services.removeAttribute("data-travel");

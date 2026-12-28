@@ -44,7 +44,7 @@ export function Services() {
               <article key={service.slug} className={styles.cell} data-cell>
                 <div className={styles.art} data-art>
                   <h3 className="word">
-                    <button type="button" aria-label={name(service)}>
+                    <button type="button">
                       {service.shortTitle}
                     </button>
                   </h3>
