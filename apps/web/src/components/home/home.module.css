@@ -175,9 +175,22 @@
 .more > div {
   margin-top: 10px;
 }
-.home[data-js] .cell:not([data-on]) .more,
-.services[data-travel] .more {
+.home[data-js] .services:not([data-travel]) .cell:not([data-on]) .more {
   display: none;
+}
+/* Zoomed through: the strip shows this text, so here it is only for screen readers, find-in-page and Tab. */
+.services[data-travel] .more {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  padding: 0;
+}
+.tell a[data-focus] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
 }
 .cell[data-on] .art {
   flex: 1 0 250px;

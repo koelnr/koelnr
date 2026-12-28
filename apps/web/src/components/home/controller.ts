@@ -10,6 +10,29 @@ const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 type Key = { u: number; cx: number; cy: number; s: number; rest?: boolean; i?: number };
 
+// Coming back (the Back button, or a reload) restores what was on screen. The browser's own saved scroll position
+// was measured after the sections had grown, so it points somewhere else before they have.
+const PLACE = "home-place";
+let popped = false;
+let firstStart = true;
+if (typeof window !== "undefined") addEventListener("popstate", () => (popped = location.pathname === "/"));
+
+function cameBack() {
+  const load = firstStart ? (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming) : null;
+  const again = !!load && /reload|back_forward/.test(load.type) && new URL(load.name).pathname === "/";
+  const result = popped || again;
+  popped = firstStart = false;
+  return result && !location.hash;
+}
+
+function readPlace(): { i: number; stop: number; off: number } | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(PLACE)!);
+  } catch {
+    return null; // storage can be blocked
+  }
+}
+
 export function startHome(root: HTMLElement) {
   const q = <T extends HTMLElement = HTMLElement>(sel: string, el: Element = root) => el.querySelector<T>(sel)!;
   const qa = <T extends HTMLElement = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
@@ -30,6 +53,7 @@ export function startHome(root: HTMLElement) {
   const prev = q<HTMLButtonElement>("[data-prev]");
   const next = q<HTMLButtonElement>("[data-next]");
 
+  const returning = cameBack();
   const off = new AbortController();
   const { signal } = off;
   const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,10 +111,18 @@ export function startHome(root: HTMLElement) {
     services.style.height = work.style.height = track.style.transform = "";
     shots.forEach((s) => (s.style.transform = s.style.transformOrigin = ""));
     cells.forEach((c, i) => {
-      c.style.zIndex = q("[data-summary]", c).style.color = "";
+      c.style.zIndex = q("[data-summary] span", c).style.opacity = "";
       const o = cellObjects[i];
       if (o) o.zoom = 1;
     });
+  }
+
+  function savePlace() {
+    if (!place) return;
+    const i = [...root.children].indexOf(place.el);
+    try {
+      sessionStorage.setItem(PLACE, JSON.stringify({ i, stop: place.stop, off: place.off }));
+    } catch {}
   }
 
   // What the visitor is looking at, noted every frame so that a relayout can put it back.
@@ -113,7 +145,8 @@ export function startHome(root: HTMLElement) {
           stop = cells.reduce((best, c, i) => (off(c) < off(cells[best]) ? i : best), 0) + 1;
         }
       } else if (el === work) stop = slide ? pageStops.stop : cur;
-      return { el, stop, off: r.top / r.height };
+      // below the top edge the gap is kept in pixels, above it as a share of the section, whose height may change
+      return { el, stop: r.top > 1 ? -1 : stop, off: r.top > 0 ? r.top : r.top / r.height };
     }
     return null;
   }
@@ -140,11 +173,12 @@ export function startHome(root: HTMLElement) {
       kept = { el, stop, y: scrollY, x: rail.scrollLeft };
     } else {
       const r = el.getBoundingClientRect();
-      scrollTo({ top: r.top + scrollY - off * r.height, behavior: "instant" });
+      scrollTo({ top: r.top + scrollY - (off > 0 ? off : off * r.height), behavior: "instant" });
     }
   }
 
   function layout() {
+    wake();
     still = motionOff.matches;
     phone = narrow.matches;
     const travel = !still && !phone && !flat && innerHeight >= 480;
@@ -220,7 +254,8 @@ export function startHome(root: HTMLElement) {
     scroller.steppers.forEach((p) => p.reset());
     // Only a change of mode or size moves things; a phone's address bar changing the height does not.
     const now = [travel, zoom, slide, phone, still, flat, innerWidth, travel ? innerHeight : 0].join();
-    if (shape && now !== shape && was) restore(was);
+    // The first layout grows the sections too, and not every browser keeps the view in place by itself.
+    if (was && (shape ? now !== shape : returning || y > 0)) restore(was);
     else if (shape && scrollY !== y) scrollTo({ top: y, behavior: "instant" });
     shape = now;
   }
@@ -274,6 +309,19 @@ export function startHome(root: HTMLElement) {
       { signal },
     );
     b.addEventListener("blur", () => hover === i && (hover = -1), { signal });
+    // Zoomed through, the cell's own link is only there for keyboards: show its focus on the strip's copy.
+    const link = q("a", c);
+    const twin = q("a", panels[i]);
+    link.addEventListener(
+      "focus",
+      () => {
+        if (!zoom || !link.matches(":focus-visible")) return;
+        twin.setAttribute("data-focus", "");
+        boardStops.visit(i + 1);
+      },
+      { signal },
+    );
+    link.addEventListener("blur", () => twin.removeAttribute("data-focus"), { signal });
   });
   shots.forEach((s, i) =>
     s.addEventListener(
@@ -307,9 +355,11 @@ export function startHome(root: HTMLElement) {
   // A press (skip link, scrollbar) ends any leftover wheel momentum's claim on the page.
   addEventListener("pointerdown", () => scroller.interrupt(), { capture: true, passive: true, signal });
   addEventListener("touchend", () => (scroller.touchAt = performance.now()), { passive: true, signal });
+  addEventListener("pointerup", () => scroller.release(), { passive: true, signal });
   addEventListener(
     "pointermove",
     (e) => {
+      if (!e.buttons) scroller.release();
       ptr.x = e.clientX / innerWidth;
       ptr.y = e.clientY / innerHeight;
     },
@@ -358,8 +408,7 @@ export function startHome(root: HTMLElement) {
           o.dirty = true;
         }
         c.style.zIndex = i === zoomed && z > 0.2 ? "4" : "";
-        q("[data-summary]", c).style.color =
-          z > 0.02 ? `rgb(from var(--color-ink) r g b / ${1 - clamp(z * 2.5)})` : "";
+        q("[data-summary] span", c).style.opacity = z > 0.02 ? String(1 - clamp(z * 2.5)) : "";
       });
       const show = zoomed < 0 ? 0 : clamp((mix - 0.6) * 2.5);
       tell.style.opacity = String(show);
@@ -411,12 +460,22 @@ export function startHome(root: HTMLElement) {
   }
 
   // Browsers stop animation frames in a hidden tab, so nothing runs or draws while it is away.
+  // Nothing below reads the layout unless something has happened lately; 2.5s outlasts every glide and ease.
+  let awake = 0;
+  const wake = () => (awake = performance.now() + 2500);
+  for (const type of ["scroll", "wheel", "pointermove", "pointerdown", "pointerup", "keydown", "focusin", "focusout", "resize", "touchstart", "touchend", "click"])
+    addEventListener(type, wake, { capture: true, passive: true, signal });
   let last = 0;
   let raf = 0;
   function frame(t: number) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
     last = t;
+    if (t > awake && !scroller.steppers.some((p) => p.glide)) {
+      // only an object that has just come into view, or got its WebGL context back
+      objects.forEach((o) => o.vis && o.dirty && o.step(0, still));
+      return;
+    }
     const k = 1 - Math.exp(-dt * 7);
     let state = { zoomed: -1, mix: 0, apart: 0 };
     if (scroller.travel) {
@@ -479,7 +538,14 @@ export function startHome(root: HTMLElement) {
   const ro = new ResizeObserver(layout);
   ro.observe(q("[data-open]"));
   document.fonts?.ready.then(() => !signal.aborted && layout());
+  // The hash target, unless the visitor is already well away from it; otherwise what was saved, or what is in view.
+  const target = [...root.children].find((el) => el.id && `#${el.id}` === location.hash);
+  const saved = returning ? readPlace() : null;
+  if (target && Math.abs(target.getBoundingClientRect().top) < innerHeight / 2) place = { el: target, stop: -1, off: 0 };
+  else if (saved) place = { el: root.children[saved.i], stop: saved.stop, off: saved.off };
+  else if (scrollY > 0) place = locate();
   layout();
+  addEventListener("pagehide", savePlace, { signal });
   raf = requestAnimationFrame(frame);
 
   const seen = new IntersectionObserver(
@@ -495,6 +561,7 @@ export function startHome(root: HTMLElement) {
 
   // three.js arrives after the page has loaded and painted, in its own chunk, and builds one object at a time.
   const noWebgl = (err: unknown) => {
+    if (signal.aborted) return;
     console.warn("3D is unavailable", err);
     flat = true;
     root.setAttribute("data-flat", "");
@@ -514,6 +581,7 @@ export function startHome(root: HTMLElement) {
             if (i >= 0) cellObjects[i] = o;
             if (!motionOff.matches) o.e = 1;
             sig = "";
+            wake();
           },
           noWebgl,
         );
@@ -529,6 +597,7 @@ export function startHome(root: HTMLElement) {
   else addEventListener("load", afterPaint, { once: true, signal });
 
   return () => {
+    savePlace();
     off.abort();
     ro.disconnect();
     cancelAnimationFrame(raf);

@@ -29,6 +29,8 @@ export class Scroller {
   wheelLast = 0;
   freshAt = -1e9;
   keyAt = -1e9;
+  /** The page moved with no wheel, key or touch: a scrollbar may still be held. */
+  dragging = false;
   touchAt = -1e9;
   movedAt = 0;
   seenY = 0;
@@ -50,6 +52,7 @@ export class Scroller {
     // from the weakest point after the last one died down. A swipe that is still speeding up is the same scroll.
     // Doubling allows for two frames arriving merged into one event.
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
+    this.dragging = false;
     const dir = Math.sign(e.deltaY);
     const fresh =
       now - this.wheelAt > 160 ||
@@ -85,7 +88,13 @@ export class Scroller {
   /** A key or a press replaces whatever the last wheel or click was doing. */
   interrupt() {
     this.wheelAt = -1e9;
+    this.release();
     this.steppers.forEach((p) => (p.want = -1));
+  }
+
+  /** The pointer is up again, so the page may be settled onto its stop. */
+  release() {
+    this.dragging = false;
   }
 
   run(dt: number, now: number) {
@@ -241,9 +250,10 @@ export class Stepper {
         }
       }
       if (this.want < 0 && Math.abs(this.y(this.stop) - y) > 1 && !this.letGo) {
-        if (carried || keyed || now - s.touchAt < 1500 || now - s.movedAt > 220)
+        if (carried || keyed || now - s.touchAt < 1500 || (now - s.movedAt > 220 && !s.dragging))
           s.win.scrollTo({ top: this.y(this.stop), behavior: "instant" });
         else if (moved) {
+          s.dragging = true;
           const n = this.nearest();
           if (n !== this.stop) this.go(n); // scrollbar or a link
         }

@@ -240,7 +240,8 @@ export class Obj {
     this.rx = mv(this.rx, this.trx);
     this.ry = mv(this.ry, this.try);
     if (e !== this.e || rx !== this.rx || ry !== this.ry) this.dirty = true;
-    if (this.vis && this.dirty) this.draw(still);
+    // a lost WebGL context draws nothing: keep the old picture and stay dirty until it is back
+    if (this.vis && this.dirty && !this.gl.getContext().isContextLost()) this.draw(still);
   }
 
   private draw(still: boolean) {

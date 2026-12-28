@@ -245,3 +245,15 @@ test("a swipe from 5 to 400px outside, peak 40 to 1200, only carries you in", ()
         assert.equal(t.p.stop, want + dir, `next after ${out}px peak ${peak}`);
       }
 });
+
+test("a held scrollbar is not snapped back until it is let go", () => {
+  const t = inside();
+  t.now += 5000;
+  t.win.scrollY = TOP + 700; // dragged: no wheel, key or touch
+  t.settle(t.win.scrollY); // then held still for a second
+  assert.equal(t.win.scrollY, TOP + 700);
+  assert.equal(t.p.stop, 2);
+  t.scroller.release();
+  t.settle(t.win.scrollY);
+  assert.equal(t.win.scrollY, t.p.y(2));
+});
