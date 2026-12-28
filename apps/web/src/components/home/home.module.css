@@ -633,6 +633,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .home[data-flat] .say,
+.home[data-flat] .cell,
 .home[data-flat] .rules li.big {
   min-height: 0;
 }
@@ -646,6 +647,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .say,
+  .cell,
   .rules li.big {
     min-height: 0;
   }
