@@ -1,0 +1,415 @@
+// The movement on the home page. It works on the server-rendered markup, outside React state,
+// and puts everything back when the page is left.
+import type { Obj } from "@/lib/objects";
+import { clamp, lerp, Scroller } from "@/lib/stepper";
+
+const HOLD = 0.4;
+const MOVE = 0.8;
+const TILT = 0.5;
+const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+
+type Key = { u: number; cx: number; cy: number; s: number; rest?: boolean; i?: number };
+
+export function startHome(root: HTMLElement) {
+  const q = <T extends HTMLElement = HTMLElement>(sel: string, el: Element = root) => el.querySelector<T>(sel)!;
+  const qa = <T extends HTMLElement = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
+
+  const services = q("[data-services]");
+  const stage = q("[data-stage]");
+  const area = q("[data-area]");
+  const board = q("[data-board]");
+  const head = q("[data-head]");
+  const tell = q("[data-tell]");
+  const panels = qa("[data-panel]");
+  const cells = qa("[data-cell]");
+  const work = q("[data-work]");
+  const rail = q("[data-rail]");
+  const track = q("[data-track]");
+  const shots = qa("[data-shot]");
+  const count = q("[data-count]");
+  const prev = q<HTMLButtonElement>("[data-prev]");
+  const next = q<HTMLButtonElement>("[data-next]");
+
+  const off = new AbortController();
+  const { signal } = off;
+  const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
+  const narrow = matchMedia("(max-width: 639.98px)");
+
+  const scroller = new Scroller(window);
+  const boardStops = scroller.add(services, stage, signal);
+  const pageStops = scroller.add(work, q("[data-hold]"), signal);
+
+  let still = false;
+  let phone = false;
+  let keys: Key[] = [];
+  let G = { W: 0, H: 0, px: 0, top: 0, bw: 0, bh: 0, th: 0 };
+  let xs: number[] = [];
+  let sig = "";
+  let hover = -1;
+  let opened = -1;
+  let told = -1;
+  let cur = -1;
+  const ptr = { x: 0.5, y: 0.4 };
+  let objects: Obj[] = [];
+  let cellObjects: (Obj | undefined)[] = [];
+  let dispose3d = () => {};
+
+  const flip = (i: number, on: boolean) => {
+    const o = cellObjects[i];
+    if (o && o.flip !== on) {
+      o.flip = on;
+      o.style();
+    }
+  };
+
+  const expanded = () =>
+    cells.forEach((c, i) => {
+      c.toggleAttribute("data-on", i === opened);
+      const b = q("button", c);
+      if (scroller.travel) b.removeAttribute("aria-expanded");
+      else b.setAttribute("aria-expanded", String(i === opened));
+    });
+
+  function plain() {
+    head.style.cssText = area.style.cssText = board.style.cssText = tell.style.cssText = "";
+    services.style.height = work.style.height = track.style.transform = "";
+    shots.forEach((s) => (s.style.transform = s.style.transformOrigin = ""));
+    cells.forEach((c, i) => {
+      c.style.zIndex = q("[data-summary]", c).style.color = "";
+      const o = cellObjects[i];
+      if (o) o.zoom = 1;
+    });
+  }
+
+  function layout() {
+    still = motionOff.matches;
+    phone = narrow.matches;
+    const travel = !still && !phone && innerHeight >= 480;
+    scroller.travel = travel;
+    scroller.H = 0;
+    plain();
+    services.toggleAttribute("data-travel", travel);
+    work.toggleAttribute("data-slide", travel);
+    if (travel) {
+      opened = -1;
+      rail.scrollLeft = 0;
+      const W = stage.clientWidth;
+      const H = stage.clientHeight;
+      const px = parseFloat(getComputedStyle(head).paddingLeft);
+      const top = head.offsetHeight;
+      area.style.cssText = `position:absolute;left:${px}px;top:${top}px;width:${W - px * 2}px;height:${H - top - 28}px`;
+      G = { W, H, px, top, bw: W - px * 2, bh: H - top - 28, th: tell.offsetHeight };
+      scroller.H = H;
+      const rest = { cx: G.bw / 2, cy: G.bh / 2, s: 1, rest: true };
+      keys = [{ u: 0, ...rest }];
+      const stops = [0];
+      let u = 0;
+      cells.forEach((c, i) => {
+        const a = q("[data-art]", c);
+        const s = Math.min(W / c.offsetWidth, (H - G.th) / a.offsetHeight);
+        const k = { cx: c.offsetLeft + c.offsetWidth / 2, cy: c.offsetTop + a.offsetHeight / 2, s, i };
+        u += MOVE;
+        keys.push({ u, ...k });
+        u += HOLD;
+        keys.push({ u, ...k });
+        stops.push(u);
+      });
+      keys.push({ u: (u += 0.9), ...rest });
+      stops.push(u);
+      boardStops.stops = stops;
+      services.style.height = `${H + u * H * 0.5}px`;
+      const wide = Math.max(0, track.scrollWidth - work.clientWidth);
+      xs = shots.map((c, i) =>
+        i === shots.length - 1 ? wide : i ? clamp(c.offsetLeft + c.offsetWidth / 2 - W / 2, 0, wide) : 0,
+      );
+      pageStops.stops = shots.map((_, i) => i);
+      work.style.height = `${H + (shots.length - 1) * H * 0.8}px`;
+    }
+    expanded();
+    objects.forEach((o) => (o.dirty = true));
+    if (!still) cells.forEach((_, i) => flip(i, false));
+    sig = "";
+    scroller.steppers.forEach((p) => p.reset());
+  }
+
+  function goTo(n: number) {
+    n = clamp(n, 0, shots.length - 1);
+    if (scroller.travel) pageStops.visit(n);
+    else rail.scrollTo({ left: shots[n].offsetLeft - shots[0].offsetLeft, behavior: still ? "auto" : "smooth" });
+  }
+
+  function choose(i: number) {
+    if (scroller.travel) return boardStops.visit(i + 1);
+    opened = opened === i ? -1 : i;
+    expanded();
+    if (still) cells.forEach((_, j) => flip(j, j === opened));
+  }
+
+  prev.addEventListener("click", () => goTo(cur - 1), { signal });
+  next.addEventListener("click", () => goTo(cur + 1), { signal });
+  cells.forEach((c, i) => {
+    c.addEventListener("click", (e) => !(e.target as Element).closest("a") && choose(i), { signal });
+    c.addEventListener(
+      "pointerenter",
+      (e) => {
+        if (e.pointerType !== "mouse") return;
+        hover = i;
+        if (still) flip(i, true);
+      },
+      { signal },
+    );
+    c.addEventListener(
+      "pointerleave",
+      () => {
+        if (hover === i) hover = -1;
+        if (still && opened !== i) flip(i, false);
+      },
+      { signal },
+    );
+    const b = q("button", c);
+    b.addEventListener(
+      "focus",
+      () => {
+        if (!b.matches(":focus-visible")) return;
+        hover = i;
+        const s = boardStops.stop;
+        if (scroller.travel && s > 0 && s <= cells.length && s !== i + 1) boardStops.visit(i + 1);
+      },
+      { signal },
+    );
+    b.addEventListener("blur", () => hover === i && (hover = -1), { signal });
+  });
+  shots.forEach((s, i) =>
+    s.addEventListener(
+      "focusin",
+      (e) => {
+        if (scroller.travel && (e.target as Element).matches(":focus-visible") && pageStops.stop !== i) pageStops.visit(i);
+      },
+      { signal },
+    ),
+  );
+
+  root.addEventListener("wheel", (e) => scroller.wheel(e, performance.now()), { passive: false, signal });
+  addEventListener(
+    "keydown",
+    (e) => {
+      const t = e.target as Element;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (t.closest?.("input,textarea,select,[contenteditable]") || (e.key === " " && t.closest?.("button,a"))) return;
+      const dir =
+        ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey)
+          ? 1
+          : ["ArrowUp", "PageUp"].includes(e.key) || e.key === " "
+            ? -1
+            : 0;
+      if (dir && scroller.key(dir)) e.preventDefault();
+    },
+    { signal },
+  );
+  addEventListener("touchend", () => (scroller.touchAt = performance.now()), { passive: true, signal });
+  addEventListener(
+    "pointermove",
+    (e) => {
+      ptr.x = e.clientX / innerWidth;
+      ptr.y = e.clientY / innerHeight;
+    },
+    { passive: true, signal },
+  );
+
+  function travelFrame() {
+    let zoomed = -1;
+    let mix = 0;
+    let apart = 0;
+    const r = services.getBoundingClientRect();
+    const u = boardStops.U;
+    const now = u.toFixed(4) + r.height;
+    let j = 0;
+    while (j < keys.length - 2 && keys[j + 1].u < u) j++;
+    const a = keys[j];
+    const b = keys[j + 1];
+    const t = clamp((u - a.u) / (b.u - a.u));
+    const f = ease(t);
+    const near = f < 0.5 ? a : b;
+    if (!near.rest) zoomed = near.i!;
+    if (!a.rest && !b.rest) mix = a.i === b.i ? 1 : Math.abs(1 - f * 2);
+    else mix = a.rest && b.rest ? 0 : a.rest ? f : 1 - f;
+    apart = a.i === b.i && a.i !== undefined ? t : a.i !== undefined && f < 0.5 ? 1 - f * 2 : 0;
+    if (now !== sig) {
+      sig = now;
+      const dip = 1 - 0.2 * Math.sin(Math.PI * f);
+      const s =
+        a.s === b.s ? a.s * (a.i === b.i ? 1 : dip) : Math.exp(lerp(Math.log(a.s), Math.log(b.s), f));
+      const scale = a.i !== b.i && !a.rest && !b.rest ? lerp(a.s, b.s, f) * dip : s;
+      const z = a.rest && b.rest ? 0 : a.rest ? f : b.rest ? 1 - f : 1;
+      const cx = lerp(a.cx, b.cx, f);
+      const cy = lerp(a.cy, b.cy, f);
+      const ox = lerp(G.bw / 2, G.W / 2 - G.px, z);
+      const oy = lerp(G.bh / 2, (G.H - G.th) / 2 - G.top, z);
+      board.style.transform = z ? `translate(${ox - cx * scale}px,${oy - cy * scale}px) scale(${scale})` : "";
+      board.style.setProperty("--h", `${1 / scale}px`);
+      head.style.opacity = String(1 - clamp(z * 3));
+      head.style.visibility = z > 0.33 ? "hidden" : "";
+      cells.forEach((c, i) => {
+        const o = cellObjects[i];
+        if (o && o.zoom !== scale) {
+          o.zoom = scale;
+          o.dirty = true;
+        }
+        c.style.zIndex = i === zoomed && z > 0.2 ? "4" : "";
+        q("[data-summary]", c).style.color =
+          z > 0.02 ? `rgb(from var(--color-ink) r g b / ${1 - clamp(z * 2.5)})` : "";
+      });
+      const show = zoomed < 0 ? 0 : clamp((mix - 0.6) * 2.5);
+      tell.style.opacity = String(show);
+      tell.style.visibility = show ? "visible" : "hidden";
+      if (zoomed >= 0 && told !== zoomed) {
+        told = zoomed;
+        panels.forEach((p, i) => p.toggleAttribute("data-on", i === zoomed));
+      }
+    }
+    const w = work.getBoundingClientRect();
+    if (w.top < innerHeight && w.bottom > 0) {
+      const v = pageStops.U;
+      const i0 = Math.min(shots.length - 1, Math.floor(v));
+      const i1 = Math.min(shots.length - 1, i0 + 1);
+      track.style.transform = `translateX(${-lerp(xs[i0], xs[i1], v - i0)}px)`;
+      shots.forEach((s, i) => {
+        const d = clamp(i - v, -1, 1);
+        s.style.transformOrigin = d > 0 ? "0 50%" : "100% 50%";
+        s.style.transform = d ? `rotateY(${(-d * 30 * TILT).toFixed(2)}deg)` : "";
+      });
+    }
+    return { zoomed, mix, apart };
+  }
+
+  function counter() {
+    let n = 0;
+    if (scroller.travel) n = Math.round(pageStops.U);
+    else {
+      const x = rail.scrollLeft;
+      let best = 1e9;
+      shots.forEach((s, i) => {
+        const d = Math.abs(s.offsetLeft - shots[0].offsetLeft - x);
+        if (d < best) {
+          best = d;
+          n = i;
+        }
+      });
+      if (x + rail.clientWidth >= rail.scrollWidth - 4) n = shots.length - 1;
+    }
+    if (n === cur) return;
+    cur = n;
+    count.textContent = `${n + 1} / ${shots.length}`;
+    prev.disabled = !n;
+    next.disabled = n === shots.length - 1;
+  }
+
+  // Browsers stop animation frames in a hidden tab, so nothing runs or draws while it is away.
+  let last = 0;
+  let raf = 0;
+  function frame(t: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+    last = t;
+    const k = 1 - Math.exp(-dt * 7);
+    let state = { zoomed: -1, mix: 0, apart: 0 };
+    if (scroller.travel) {
+      scroller.run(dt, performance.now());
+      state = travelFrame();
+    }
+    counter();
+
+    let nearest: Obj | null = null;
+    let nd = 1e9;
+    if (phone && !still)
+      objects.forEach((o) => {
+        if (!o.vis) return;
+        const b = o.cv.getBoundingClientRect();
+        const d = Math.abs(b.top + b.height / 2 - innerHeight / 2);
+        if (d < nd) {
+          nd = d;
+          nearest = o;
+        }
+      });
+    objects.forEach((o) => {
+      const i = cellObjects.indexOf(o);
+      if (still) {
+        o.te = i >= 0 && i === opened ? 0.7 : 0.3;
+        o.trx = o.try = 0;
+      } else if (phone) {
+        o.te = i >= 0 && i === opened ? 1 : o === nearest ? clamp(1 - nd / (innerHeight * 0.34)) * 0.9 : 0;
+        o.trx = 0;
+        o.try = o === nearest ? (o.cv.getBoundingClientRect().top / innerHeight - 0.3) * 0.5 : 0;
+      } else {
+        o.trx = (ptr.y - 0.5) * 0.34 * TILT;
+        o.try = (ptr.x - 0.5) * 0.7 * TILT;
+        if (i >= 0)
+          o.te =
+            state.zoomed === i && state.mix > 0.5
+              ? state.apart
+              : i === opened
+                ? 1
+                : hover === i && state.mix < 0.3
+                  ? 0.8
+                  : 0;
+        else {
+          const b = o.cv.getBoundingClientRect();
+          o.te = o.cv.closest("[data-say]")
+            ? clamp((-b.top / b.height) * 2.2 - 0.1)
+            : clamp(1 - (Math.abs(b.left + b.width / 2 - innerWidth / 2) / innerWidth) * 2.4) * 0.7;
+        }
+      }
+      o.step(k, still);
+    });
+  }
+
+  root.setAttribute("data-js", "");
+  motionOff.addEventListener("change", layout, { signal });
+  narrow.addEventListener("change", layout, { signal });
+  addEventListener("resize", layout, { signal });
+  // Not the whole page: the layout changes its height, which would call it again.
+  const ro = new ResizeObserver(layout);
+  ro.observe(q("[data-open]"));
+  document.fonts?.ready.then(() => !signal.aborted && layout());
+  layout();
+  raf = requestAnimationFrame(frame);
+
+  // three.js arrives after the text, in its own chunk.
+  import("@/lib/objects")
+    .then(({ createObjects }) => {
+      if (signal.aborted) return;
+      const css = getComputedStyle(document.documentElement);
+      const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
+      const made = createObjects(qa<HTMLCanvasElement>("canvas[data-obj]"), {
+        paper: v("paper"),
+        pale: v("pale"),
+        dark: v("dark"),
+        red: v("red"),
+        edge: v("ink"),
+      });
+      objects = made.all;
+      dispose3d = made.dispose;
+      cellObjects = cells.map((c) => objects.find((o) => c.contains(o.cv)));
+      if (!motionOff.matches) objects.forEach((o) => (o.e = 1));
+      sig = "";
+    })
+    .catch((err) => {
+      root.setAttribute("data-flat", "");
+      console.warn("3D is unavailable", err);
+    });
+
+  return () => {
+    off.abort();
+    ro.disconnect();
+    cancelAnimationFrame(raf);
+    dispose3d();
+    opened = -1;
+    scroller.travel = false;
+    plain();
+    expanded();
+    services.removeAttribute("data-travel");
+    work.removeAttribute("data-slide");
+    root.removeAttribute("data-js");
+    root.removeAttribute("data-flat");
+  };
+}
