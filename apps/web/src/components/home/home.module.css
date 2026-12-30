@@ -1,0 +1,843 @@
+/* Ported from the approved design. JavaScript sets data-js, data-travel, data-slide, data-on and data-flat. */
+.home canvas {
+  pointer-events: none;
+}
+
+.home section:focus {
+  outline: none;
+}
+
+/* Before the script runs, the pinned sections already have the height it will give them, so that the browser's own
+   scroll restore and hash links land in the right place. Keep in step with layout() in controller.ts. A slow script
+   keeps the height; one that fails to load sets data-failed (app/layout.tsx), so that no blank space is left. */
+@media (scripting: enabled) and (min-width: 640px) and (min-height: 480px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-failed]) .home:not([data-js]) .services {
+    min-height: 505vh;
+    min-height: 505dvh;
+  }
+  :root:not([data-failed]) .home:not([data-js]) .work {
+    min-height: 260vh;
+    min-height: 260dvh;
+  }
+}
+
+/* opening */
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  margin: clamp(16px, 3vw, 40px) var(--spacing-page);
+  border: 1px solid var(--color-line);
+  background: var(--color-cell);
+}
+.say {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(420px, 56vw, 620px);
+  padding: clamp(22px, 3.4vw, 44px);
+}
+.say h1 {
+  position: relative;
+  z-index: 2;
+  max-width: 11em;
+  pointer-events: none;
+}
+.say canvas {
+  position: absolute;
+  right: -14%;
+  bottom: -18%;
+  z-index: 1;
+  width: 82%;
+  height: 112%;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--color-line);
+}
+.side p {
+  flex: 1;
+  margin: 0 auto;
+  padding: 26px 0;
+  font-weight: 500;
+  line-height: 1.25;
+  writing-mode: vertical-rl;
+}
+.side p::first-letter {
+  text-transform: lowercase;
+}
+.side .down {
+  width: 100%;
+  height: 92px;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  font-size: 28px;
+  outline-offset: -4px;
+}
+.under {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 48px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-cell);
+  padding: clamp(20px, 2.6vw, 32px) clamp(22px, 3.4vw, 44px);
+}
+.under p {
+  max-width: 46ch;
+  font-size: 18px;
+}
+
+/* services: the grid you travel into */
+.services,
+.work {
+  position: relative;
+}
+.stage {
+  position: relative;
+  overflow: clip;
+}
+.services[data-travel] .stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: clamp(18px, 2.4vw, 32px) var(--spacing-page) 18px;
+}
+.head h2 {
+  font-size: clamp(30px, 4.4vw, 54px);
+}
+.board {
+  --h: 1px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 var(--spacing-page) clamp(16px, 3vw, 40px);
+  border: solid var(--color-line);
+  border-width: var(--h) 0 0 var(--h);
+  transform-origin: 0 0;
+}
+.services[data-travel] .board {
+  position: absolute;
+  inset: 0;
+  grid-auto-rows: 1fr;
+  margin: 0;
+}
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  border: solid var(--color-line);
+  border-width: 0 var(--h) var(--h) 0;
+  background: var(--color-cell);
+}
+.home[data-js] .cell {
+  cursor: pointer;
+}
+.cell:hover {
+  z-index: 3;
+}
+.services[data-travel] .cell {
+  min-height: 0;
+}
+.art {
+  position: relative;
+  flex: 1;
+  padding: clamp(14px, 1.7vw, 24px);
+}
+.art canvas {
+  position: absolute;
+  right: -27%;
+  bottom: -24%;
+  width: 120%;
+  height: 142%;
+}
+.art h3 {
+  position: relative;
+  z-index: 2;
+  max-width: 6.4em;
+  font-size: clamp(22px, 2.7vw, 38px);
+}
+.art button {
+  text-align: left;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+.cell > p {
+  position: relative;
+  z-index: 2;
+  min-height: 3.9em;
+  border-top: var(--h) solid var(--color-line);
+  background: var(--color-cell);
+  padding: clamp(10px, 1.1vw, 16px) clamp(14px, 1.7vw, 24px);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.more {
+  position: relative;
+  z-index: 2;
+  background: var(--color-cell);
+  padding: 0 clamp(14px, 1.7vw, 24px) 18px;
+}
+.more > div {
+  margin-top: 10px;
+}
+.home[data-js] .services:not([data-travel]) .cell:not([data-on]) .more {
+  display: none;
+}
+/* Zoomed through: the strip shows this text, so here it is only for screen readers, find-in-page and Tab. */
+.services[data-travel] .more {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  padding: 0;
+}
+.tell a[data-focus] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+.cell[data-on] .art {
+  flex: 1 0 250px;
+}
+.tell {
+  display: none;
+}
+.services[data-travel] .tell {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  align-content: center;
+  min-height: 128px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-cell);
+  padding: 20px var(--spacing-page) 24px;
+  opacity: 0;
+  visibility: hidden;
+}
+.tell > div {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-content: center;
+  gap: 12px 48px;
+}
+.tell > div:not([data-on]) {
+  visibility: hidden;
+}
+.tell > div > p {
+  font-size: 18px;
+}
+
+/* the test: one ruled board */
+.test {
+  padding: clamp(56px, 9vw, 120px) var(--spacing-page);
+  border-top: 1px solid var(--color-line);
+}
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: solid var(--color-line);
+  border-width: 1px 0 0 1px;
+}
+.sheet > * {
+  border: solid var(--color-line);
+  border-width: 0 1px 1px 0;
+  padding: clamp(18px, 2.6vw, 36px);
+}
+.story,
+.outro,
+.sheet .checksTitle,
+.checks {
+  grid-column: 1 / -1;
+}
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: end;
+  gap: 24px 48px;
+  font-size: 18px;
+}
+.story h2 {
+  font-size: clamp(32px, 4.6vw, 60px);
+}
+.fault {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 10px;
+  background: var(--color-cell);
+}
+.swap {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: clamp(38px, 5.6vw, 84px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.swap > span {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.swap del {
+  color: var(--color-quiet);
+  text-decoration-thickness: 0.07em;
+}
+.swap ins {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.45em;
+  text-decoration: none;
+}
+.outro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  font-size: 18px;
+}
+.outro a {
+  max-width: 100%;
+  padding-block: 10px;
+  white-space: normal;
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  counter-reset: check;
+}
+.sheet > .checks {
+  padding: 0;
+  border-bottom: 0;
+}
+.sheet > .checksTitle {
+  padding-block: 16px;
+}
+.checks li {
+  counter-increment: check;
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  padding: 11px clamp(18px, 2.6vw, 36px);
+  border-bottom: 1px solid var(--color-line);
+}
+.checks li:nth-child(-n + 5) {
+  border-right: 1px solid var(--color-line);
+}
+.checks li::before {
+  content: counter(check);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the ninth and tenth lines above already close the board */
+.sheet > .checks {
+  border-right: 1px solid var(--color-line);
+}
+.checks li:nth-child(n + 6) {
+  border-right: 0;
+}
+
+/* work: sideways */
+.hold {
+  padding: 64px 0;
+}
+.work[data-slide] .hold {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+  padding: 0;
+}
+.whead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  padding: 0 var(--spacing-page) 26px;
+}
+.whead .all {
+  margin-left: auto;
+}
+.arrows {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.home[data-js] .arrows {
+  display: flex;
+}
+.arrows span {
+  padding-right: 14px;
+}
+.rail {
+  overflow-x: auto;
+  scroll-padding-left: var(--spacing-page);
+  scroll-snap-type: x mandatory;
+}
+.work[data-slide] .rail {
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.track {
+  display: flex;
+  width: max-content;
+  padding: 0 var(--spacing-page);
+  perspective: 1600px;
+}
+.work[data-slide] .track {
+  will-change: transform;
+}
+.shot {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-rows: auto 1fr;
+  width: min(74vw, 900px, 104vh);
+  border: 1px solid var(--color-line);
+  border-right-width: 0;
+  background: var(--color-cell);
+  scroll-snap-align: start;
+}
+.shot:last-child {
+  border-right-width: 1px;
+}
+.pic {
+  aspect-ratio: 16 / 8.4;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-ground);
+}
+.work[data-slide] .pic {
+  width: 100%;
+  max-height: calc(100dvh - 300px);
+}
+.work[data-slide] .shot {
+  width: min(74vw, 900px, max(104vh, 640px));
+}
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 28px;
+  padding: 18px 22px 22px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.about h3 {
+  font-size: clamp(22px, 2.7vw, 34px);
+  line-height: 1.02;
+}
+.about h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.about p + p {
+  margin-top: 8px;
+  color: var(--color-quiet);
+}
+.about b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* how a first job goes: the grid lines are the staircase */
+.steps,
+.rules,
+.aboutMe {
+  padding: clamp(56px, 9vw, 120px) var(--spacing-page);
+  border-top: 1px solid var(--color-line);
+}
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  margin-top: 40px;
+}
+.steps li {
+  --rise: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: calc(clamp(380px, 34vw, 500px) + var(--rise));
+  background: var(--color-cell);
+  padding: clamp(16px, 2.4vw, 32px);
+}
+.steps li:nth-child(2) {
+  --rise: clamp(70px, 8vw, 120px);
+}
+.steps li:nth-child(3) {
+  --rise: clamp(140px, 16vw, 240px);
+}
+/* top, left, bottom and (on the last) right: drawn as lines so they can be drawn in */
+.steps li::before,
+.steps li::after,
+.steps li > div::before,
+.steps li:last-child > span::after {
+  content: "";
+  position: absolute;
+  background: var(--color-line);
+  transition:
+    scale 0.7s ease calc(var(--at, 0s)),
+    visibility 0s;
+}
+.steps li:nth-child(2) {
+  --at: 0.25s;
+}
+.steps li:nth-child(3) {
+  --at: 0.5s;
+}
+.steps li::before {
+  inset: 0 0 auto;
+  height: 1px;
+  transform-origin: left;
+}
+.steps li::after {
+  inset: 0 auto 0 0;
+  width: 1px;
+  transform-origin: bottom;
+}
+.steps li > div::before {
+  inset: auto 0 0;
+  height: 1px;
+  transform-origin: left;
+}
+.steps li:last-child > span::after {
+  inset: 0 0 0 auto;
+  width: 1px;
+  transform-origin: bottom;
+}
+.home[data-js] .steps ol:not([data-drawn]) li::before,
+.home[data-js] .steps ol:not([data-drawn]) li > div::before {
+  scale: 0 1;
+}
+.home[data-js] .steps ol:not([data-drawn]) li::after,
+.home[data-js] .steps ol:not([data-drawn]) li:last-child > span::after {
+  scale: 1 0;
+}
+.steps li > span {
+  font-size: clamp(130px, 21vw, 320px);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+.steps li > div {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  /* as tall as the longest step, so the three headings line up */
+  min-height: 12em;
+}
+
+@media (min-width: 1280px) {
+  .steps li > div {
+    min-height: 9em;
+  }
+}
+
+/* rules: one board, unequal cells */
+.rules ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 40px;
+  border: solid var(--color-line);
+  border-width: 1px 0 0 1px;
+}
+.rules li {
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  grid-column: span 2;
+  border: solid var(--color-line);
+  border-width: 0 1px 1px 0;
+  padding: clamp(18px, 2.6vw, 32px);
+}
+.rules h3 {
+  font-size: clamp(22px, 2.4vw, 32px);
+}
+.rules h3 span,
+.steps h3 span {
+  font-weight: inherit;
+}
+.big h3 span::before {
+  align-self: flex-start;
+  width: 0.34em;
+  height: 0.34em;
+  margin-top: 0.3em;
+}
+.rules li.big {
+  position: relative;
+  grid-column: span 4;
+  grid-row: span 2;
+  align-content: start;
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--color-cell);
+}
+.big h3 {
+  max-width: 9em;
+  font-size: clamp(34px, 5vw, 72px);
+}
+.big p {
+  position: relative;
+  z-index: 1;
+  max-width: 28ch;
+  font-size: 18px;
+}
+.big canvas {
+  position: absolute;
+  right: -18%;
+  bottom: -19%;
+  width: 78%;
+  height: 102%;
+}
+.rules li:last-child {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+/* about me */
+.aboutMe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 32px clamp(32px, 6vw, 96px);
+}
+.aboutMe h2 {
+  max-width: 9em;
+}
+.aboutMe > div {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  border-left: 1px solid var(--color-line);
+  padding-left: clamp(20px, 3vw, 40px);
+  font-size: 18px;
+}
+
+/* closing */
+.end {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  border-top: 1px solid var(--color-line);
+}
+.end > div:first-child {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 26px;
+  padding: clamp(28px, 5vw, 72px) var(--spacing-page);
+}
+.end p {
+  max-width: 50ch;
+  font-size: 18px;
+}
+.obj {
+  position: relative;
+  min-height: 340px;
+  border-left: 1px solid var(--color-line);
+}
+.obj canvas {
+  position: absolute;
+  top: -30%;
+  left: -26%;
+  width: 134%;
+  height: 130%;
+}
+.home[data-flat] .obj,
+.home[data-flat] .say canvas,
+.home[data-flat] .big canvas {
+  display: none;
+}
+.home[data-flat] .end {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home[data-flat] .say,
+.home[data-flat] .cell,
+.home[data-flat] .rules li.big {
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .art h3 {
+    font-size: clamp(20px, 3.5vw, 32px);
+  }
+  .steps li > div {
+    min-height: 19em;
+  }
+  .story,
+  .aboutMe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aboutMe > div {
+    border-top: 1px solid var(--color-line);
+    border-left: 0;
+    padding: 24px 0 0;
+  }
+  .rules li,
+  .rules li.big {
+    grid-column: span 3;
+  }
+  .rules li.big,
+  .rules li:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .open,
+  .board,
+  .about,
+  .end,
+  .sheet,
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .say {
+    min-height: 500px;
+  }
+  .say canvas {
+    right: -22%;
+    bottom: -6%;
+    width: 130%;
+    height: 74%;
+  }
+  .side {
+    position: relative;
+    z-index: 2;
+    flex-direction: row;
+    align-items: center;
+    border-top: 1px solid var(--color-line);
+    border-left: 0;
+    background: var(--color-cell);
+  }
+  .side p {
+    margin: 0;
+    padding: 14px 22px;
+    writing-mode: horizontal-tb;
+  }
+  .side .down {
+    width: 72px;
+    height: 72px;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  .cell {
+    min-height: 430px;
+  }
+  .art canvas {
+    bottom: -14%;
+    height: 112%;
+  }
+  .art h3 {
+    font-size: 34px;
+  }
+  .shot {
+    width: 84vw;
+  }
+  .whead .all {
+    margin-left: 0;
+  }
+  .checks {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  .checks li:nth-child(n) {
+    border-right: 0;
+  }
+  .steps li:nth-child(n) {
+    --rise: 0px;
+    min-height: 0;
+  }
+  .steps li > div {
+    min-height: 0;
+  }
+  .steps li:not(:last-child) > div::before {
+    display: none;
+  }
+  .steps li > span::after {
+    display: none;
+  }
+  .steps li {
+    border-right: 1px solid var(--color-line);
+  }
+  .rules li:nth-child(n) {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rules li.big {
+    min-height: 460px;
+  }
+  .big canvas {
+    right: -10%;
+    bottom: -8%;
+    width: 104%;
+    height: 68%;
+  }
+  .cell > p,
+  .about {
+    font-size: 16px;
+  }
+  .obj {
+    border-top: 1px solid var(--color-line);
+    border-left: 0;
+  }
+}
+
+/* Last, so that the phone min-heights above do not win. */
+@media (scripting: none) {
+  .obj,
+  .say canvas,
+  .big canvas {
+    display: none;
+  }
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .say,
+  .cell,
+  .rules li.big {
+    min-height: 0;
+  }
+}
