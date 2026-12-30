@@ -19,9 +19,16 @@ export const metadata: Metadata = {
   },
 };
 
+// Marks a script that failed to load, for the placeholder heights in home.module.css. Inline and first in <head>, so
+// that it is listening before any chunk can fail.
+const onScriptError = `addEventListener("error",function(e){e.target.tagName==="SCRIPT"&&document.documentElement.setAttribute("data-failed","")},true)`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: onScriptError }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <HashLink
           href="#main"

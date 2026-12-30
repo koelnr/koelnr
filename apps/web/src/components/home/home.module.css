@@ -8,24 +8,16 @@
 }
 
 /* Before the script runs, the pinned sections already have the height it will give them, so that the browser's own
-   scroll restore and hash links land in the right place. Keep in step with layout() in controller.ts. The height is
-   dropped after 4s, so that a script which never loads does not leave blank space; a reload that takes longer than
-   that to start is restored roughly. */
+   scroll restore and hash links land in the right place. Keep in step with layout() in controller.ts. A slow script
+   keeps the height; one that fails to load sets data-failed (app/layout.tsx), so that no blank space is left. */
 @media (scripting: enabled) and (min-width: 640px) and (min-height: 480px) and (prefers-reduced-motion: no-preference) {
-  .home:not([data-js]) .services {
+  :root:not([data-failed]) .home:not([data-js]) .services {
     min-height: 505vh;
     min-height: 505dvh;
-    animation: drop-hold 0s 4s forwards;
   }
-  .home:not([data-js]) .work {
+  :root:not([data-failed]) .home:not([data-js]) .work {
     min-height: 260vh;
     min-height: 260dvh;
-    animation: drop-hold 0s 4s forwards;
-  }
-}
-@keyframes drop-hold {
-  to {
-    min-height: 0;
   }
 }
 
