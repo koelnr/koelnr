@@ -8,7 +8,7 @@
 <rect x="520" y="96" width="48" height="48" rx="12" fill="#17181c" stroke-width="4"/>
 <path d="M536 108l18 18l-9 1l-5 8Z" fill="#ffffff" stroke="#ffffff" stroke-width="3"/>
 <rect x="580" y="96" width="48" height="48" rx="12" stroke-width="4"/>
-<path d="M596 112h16M600 112v20h8v-20" stroke-width="3"/>
+<path d="M592 109H616M599 109v-5h10v5M595 109l2 27h14l2-27M601 117v11M607 117v11" stroke-width="3"/>
 <rect x="1272" y="90" width="160" height="60" rx="30" fill="#ff4b4b" stroke="none"/>
 <path d="M1318 105l26 15l-26 15Z" fill="#ffffff" stroke="#ffffff"/>
 <path d="M1360 120h40" stroke="#ffffff" stroke-width="12"/>
@@ -40,7 +40,7 @@
 <path d="M1172 470V430L1186 420M1228 470V444M1186 420Q1198 402 1214 424" stroke-width="4"/>
 <path d="M1198 424H1246L1234 444H1214Z" fill="#c4c5c9" stroke-width="4"/>
 <path d="M1150 392C1150 362 1168 340 1190 336" stroke-width="4"/>
-<path d="M1200 270V222M1108 306L1074 272M1292 306L1326 272M1076 396H1028M1324 396H1372"/>
+<path d="M1200 270V222M1108 306L1074 272M1292 306L1326 272M1112 396H1070M1288 396H1330"/>
 <path d="M1098 572h28M1112 558v28M1296 560h28" stroke-width="4"/>
 <circle cx="300" cy="424" r="11" fill="#ffffff"/>
 <circle cx="440" cy="424" r="11" fill="#ffffff"/>
