@@ -174,13 +174,13 @@ for (const [out, peak] of [[5, 80], [5, 300], [60, 300], [200, 700]]) {
 }
 
 // A wheel stream as it arrives: one event and one frame every 16ms, with no settling in between.
-function stream(t, deltas) {
+function stream(t, deltas, ms = 16) {
   for (const deltaY of deltas) {
     const e = { deltaY, deltaX: 0, deltaMode: 0, ctrlKey: false, cancelable: true, cancelled: false };
     e.preventDefault = () => (e.cancelled = true);
-    t.scroller.wheel(e, (t.now += 16));
+    t.scroller.wheel(e, (t.now += ms));
     if (!e.cancelled) t.win.scrollY += deltaY;
-    t.scroller.run(0.016, t.now);
+    t.scroller.run(ms / 1000, t.now);
   }
 }
 const coast = (peak, decay = 0.95) => {
@@ -279,4 +279,14 @@ test("a stall that merges frames of a coasting swipe adds no step", () => {
       if (t.p.stop !== 1) extra.push(`${frames}@${at}`);
     }
   assert.deepEqual(extra, []);
+});
+
+test("a second swipe still steps when the events arrive a little late", () => {
+  for (const ms of [20, 25, 33]) {
+    const t = inside();
+    stream(t, coast(25).slice(0, 50), ms);
+    stream(t, coast(25), ms);
+    rest(t);
+    assert.equal(t.p.stop, 2, `every ${ms}ms`);
+  }
 });

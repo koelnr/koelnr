@@ -50,7 +50,7 @@ export class Scroller {
     if (!this.travel || e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
     // Trackpads keep sending shrinking events after the fingers lift. A new scroll is a pause, a turn, or a clear rise
     // from the weakest point after the last one died down. A swipe that is still speeding up is the same scroll.
-    // Doubling allows for two frames arriving merged into one event; after a longer stall the size is read per frame.
+    // Doubling allows for two frames arriving merged into one event; after a stall of 3 frames or more the size is read per frame.
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
     this.dragging = false;
     const dir = Math.sign(e.deltaY);
@@ -59,7 +59,7 @@ export class Scroller {
       (dir !== this.wheelDir && size > 4) ||
       (this.wheelFallen &&
         now - this.freshAt > 300 &&
-        size * Math.min(1, 17 / (now - this.wheelAt)) > this.wheelLow * 2 + 6);
+        size * (now - this.wheelAt > 40 ? 16 / (now - this.wheelAt) : 1) > this.wheelLow * 2 + 6);
     this.wheelAt = now;
     this.wheelPeak = fresh ? size : Math.max(size, this.wheelPeak);
     const fallen = !fresh && (this.wheelFallen || (this.wheelPeak > 15 && size < this.wheelPeak * 0.5));
