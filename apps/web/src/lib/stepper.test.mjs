@@ -257,3 +257,26 @@ test("a held scrollbar is not snapped back until it is let go", () => {
   t.settle(t.win.scrollY);
   assert.equal(t.win.scrollY, t.p.y(2));
 });
+
+test("a scroll that never reports a release is settled after a while", () => {
+  const t = inside();
+  t.now += 5000;
+  t.win.scrollY = TOP + 700; // find-in-page: no wheel, key, touch or pointer
+  for (let i = 0; i < 3; i++) t.settle(t.win.scrollY);
+  assert.equal(t.win.scrollY, t.p.y(2));
+});
+
+test("a stall that merges frames of a coasting swipe adds no step", () => {
+  const extra = [];
+  for (const frames of [3, 4, 6])
+    for (let at = 3; at < 53; at++) {
+      const t = inside();
+      const d = coast(100);
+      stream(t, d.slice(0, at));
+      t.now += (frames - 1) * 16; // the page was busy; the browser hands over one summed event
+      stream(t, [d.slice(at, at + frames).reduce((a, b) => a + b, 0), ...d.slice(at + frames)]);
+      rest(t);
+      if (t.p.stop !== 1) extra.push(`${frames}@${at}`);
+    }
+  assert.deepEqual(extra, []);
+});
