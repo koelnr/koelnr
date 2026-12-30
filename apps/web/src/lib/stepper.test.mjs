@@ -268,7 +268,7 @@ test("a scroll that never reports a release is settled after a while", () => {
 
 test("a stall that merges frames of a coasting swipe adds no step", () => {
   const extra = [];
-  for (const frames of [3, 4, 6])
+  for (const frames of [3, 4, 6, 8])
     for (let at = 3; at < 53; at++) {
       const t = inside();
       const d = coast(100);
@@ -290,3 +290,27 @@ test("a second swipe still steps when the events arrive a little late", () => {
     assert.equal(t.p.stop, 2, `every ${ms}ms`);
   }
 });
+
+// A slow machine: one event per frame, carrying the sum of what arrived in it. The second swipe cuts the first short.
+function slow(ms, peak, gap = 800) {
+  const at = (deltas, start) => deltas.map((d, i) => [start + (i + 1) * 16, d]);
+  const all = [...at(coast(peak), 0).filter(([when]) => when <= gap), ...at(coast(peak), gap)];
+  const out = [];
+  for (let end = ms; all.length; end += ms) {
+    let sum = 0;
+    while (all.length && all[0][0] <= end) sum += all.shift()[1];
+    if (sum) out.push(sum);
+  }
+  return out;
+}
+
+for (const ms of [45, 60, 80, 100]) {
+  test(`a second swipe still steps when events arrive every ${ms}ms`, () => {
+    for (const peak of [25, 60, 120, 300]) {
+      const t = inside();
+      stream(t, slow(ms, peak), ms);
+      rest(t);
+      assert.equal(t.p.stop, 2, `peak ${peak}`);
+    }
+  });
+}

@@ -27,6 +27,8 @@ export class Scroller {
   /** The weakest pair of events since it died down: what a new swipe on top of the old one rises from. */
   wheelLow = 0;
   wheelLast = 0;
+  /** The last few gaps between events, to tell a stall from a machine that is slow all along. */
+  gaps = [16, 16, 16, 16];
   freshAt = -1e9;
   keyAt = -1e9;
   /** The page moved with no wheel, key or touch: a scrollbar may still be held. */
@@ -50,16 +52,20 @@ export class Scroller {
     if (!this.travel || e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
     // Trackpads keep sending shrinking events after the fingers lift. A new scroll is a pause, a turn, or a clear rise
     // from the weakest point after the last one died down. A swipe that is still speeding up is the same scroll.
-    // Doubling allows for two frames arriving merged into one event; after a stall of 3 frames or more the size is read per frame.
+    // Doubling allows for two frames arriving merged into one event; after a stall of 3 frames or more, well above the recent gaps, the size is read per frame.
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : 1);
     this.dragging = false;
     const dir = Math.sign(e.deltaY);
+    const gap = now - this.wheelAt;
+    const stalled = gap > 40 && gap > 2 * Math.min(...this.gaps);
     const fresh =
-      now - this.wheelAt > 160 ||
+      gap > 160 ||
       (dir !== this.wheelDir && size > 4) ||
       (this.wheelFallen &&
         now - this.freshAt > 300 &&
-        size * (now - this.wheelAt > 40 ? 16 / (now - this.wheelAt) : 1) > this.wheelLow * 2 + 6);
+        size * (stalled ? 16 / gap : 1) > this.wheelLow * 2 + 6);
+    // a pause says nothing about how fast this machine delivers
+    this.gaps = gap > 160 ? this.gaps : [...this.gaps.slice(1), gap];
     this.wheelAt = now;
     this.wheelPeak = fresh ? size : Math.max(size, this.wheelPeak);
     const fallen = !fresh && (this.wheelFallen || (this.wheelPeak > 15 && size < this.wheelPeak * 0.5));
