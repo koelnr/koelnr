@@ -31,13 +31,13 @@ export function Services() {
   const { title, skip } = home.servicesSection;
 
   return (
-    <section id="services" className={styles.services} data-services>
+    <section id="services" tabIndex={-1} className={styles.services} data-services>
       <div className={styles.stage} data-stage>
         <div className={styles.head} data-head>
           <h2>{title}</h2>
-          <a href="#test" className={buttonVariants({ variant: "link" })}>
+          <Link href="#test" className={buttonVariants({ variant: "link" })}>
             {skip}
-          </a>
+          </Link>
         </div>
         <div data-area>
           <div className={styles.board} data-board>

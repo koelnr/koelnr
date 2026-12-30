@@ -19,13 +19,13 @@ export function Opening() {
           <br />
           {opening.side[1]}
         </p>
-        <a
+        <Link
           href="#services"
           aria-label="See the services"
           className={buttonVariants({ variant: "square", className: styles.down })}
         >
           <i aria-hidden="true">↓</i>
-        </a>
+        </Link>
       </div>
       <div className={styles.under}>
         <p>{opening.lede}</p>

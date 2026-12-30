@@ -3,6 +3,23 @@
   pointer-events: none;
 }
 
+.home section:focus {
+  outline: none;
+}
+
+/* Before the script runs, the pinned sections already have the height it will give them, so that the browser's own
+   scroll restore and hash links land in the right place. Keep in step with layout() in controller.ts. */
+@media (scripting: enabled) and (min-width: 640px) and (min-height: 480px) and (prefers-reduced-motion: no-preference) {
+  .home:not([data-js]) .services {
+    min-height: 505vh;
+    min-height: 505dvh;
+  }
+  .home:not([data-js]) .work {
+    min-height: 260vh;
+    min-height: 260dvh;
+  }
+}
+
 /* opening */
 .open {
   display: grid;

@@ -15,7 +15,7 @@ export function TakesATest() {
   const { test } = home;
 
   return (
-    <section id="test" className={styles.test}>
+    <section id="test" tabIndex={-1} className={styles.test}>
       <div className={styles.sheet}>
         <div className={styles.story}>
           <h2>{test.title}</h2>

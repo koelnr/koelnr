@@ -10,28 +10,11 @@ const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 type Key = { u: number; cx: number; cy: number; s: number; rest?: boolean; i?: number };
 
-// Coming back (the Back button, or a reload) restores what was on screen. The browser's own saved scroll position
-// was measured after the sections had grown, so it points somewhere else before they have.
-const PLACE = "home-place";
+// Coming back with Back or Forward restores what was on screen. Kept in memory only: the site stores nothing in the
+// browser. A reload is left to the browser, which home.module.css helps by holding the sections' heights until then.
+let left: { i: number; stop: number; off: number } | null = null;
 let popped = false;
-let firstStart = true;
 if (typeof window !== "undefined") addEventListener("popstate", () => (popped = location.pathname === "/"));
-
-function cameBack() {
-  const load = firstStart ? (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming) : null;
-  const again = !!load && /reload|back_forward/.test(load.type) && new URL(load.name).pathname === "/";
-  const result = popped || again;
-  popped = firstStart = false;
-  return result && !location.hash;
-}
-
-function readPlace(): { i: number; stop: number; off: number } | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(PLACE)!);
-  } catch {
-    return null; // storage can be blocked
-  }
-}
 
 export function startHome(root: HTMLElement) {
   const q = <T extends HTMLElement = HTMLElement>(sel: string, el: Element = root) => el.querySelector<T>(sel)!;
@@ -45,6 +28,7 @@ export function startHome(root: HTMLElement) {
   const tell = q("[data-tell]");
   const panels = qa("[data-panel]");
   const cells = qa("[data-cell]");
+  const links = cells.map((c) => q("a", c));
   const work = q("[data-work]");
   const rail = q("[data-rail]");
   const track = q("[data-track]");
@@ -53,7 +37,8 @@ export function startHome(root: HTMLElement) {
   const prev = q<HTMLButtonElement>("[data-prev]");
   const next = q<HTMLButtonElement>("[data-next]");
 
-  const returning = cameBack();
+  const returning = popped;
+  popped = false;
   const off = new AbortController();
   const { signal } = off;
   const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
@@ -117,14 +102,6 @@ export function startHome(root: HTMLElement) {
     });
   }
 
-  function savePlace() {
-    if (!place) return;
-    const i = [...root.children].indexOf(place.el);
-    try {
-      sessionStorage.setItem(PLACE, JSON.stringify({ i, stop: place.stop, off: place.off }));
-    } catch {}
-  }
-
   // What the visitor is looking at, noted every frame so that a relayout can put it back.
   function locate(): typeof place {
     const mid = innerHeight / 2;
@@ -146,7 +123,7 @@ export function startHome(root: HTMLElement) {
         }
       } else if (el === work) stop = slide ? pageStops.stop : cur;
       // below the top edge the gap is kept in pixels, above it as a share of the section, whose height may change
-      return { el, stop: r.top > 1 ? -1 : stop, off: r.top > 0 ? r.top : r.top / r.height };
+      return { el, stop: r.top > 1 && !stays(el) ? -1 : stop, off: r.top > 0 ? r.top : r.top / r.height };
     }
     return null;
   }
@@ -182,8 +159,10 @@ export function startHome(root: HTMLElement) {
     still = motionOff.matches;
     phone = narrow.matches;
     const travel = !still && !phone && !flat && innerHeight >= 480;
+    // read before data-js drops the placeholder heights
     const y = scrollY;
     const was = place;
+    root.setAttribute("data-js", "");
     scroller.travel = travel;
     scroller.H = 0;
     plain();
@@ -254,9 +233,9 @@ export function startHome(root: HTMLElement) {
     scroller.steppers.forEach((p) => p.reset());
     // Only a change of mode or size moves things; a phone's address bar changing the height does not.
     const now = [travel, zoom, slide, phone, still, flat, innerWidth, travel ? innerHeight : 0].join();
-    // The first layout grows the sections too, and not every browser keeps the view in place by itself.
-    if (was && (shape ? now !== shape : returning || y > 0)) restore(was);
-    else if (shape && scrollY !== y) scrollTo({ top: y, behavior: "instant" });
+    // On the first layout there is only a place to restore after Back or Forward.
+    if (was && now !== shape) restore(was);
+    else if (scrollY !== y) scrollTo({ top: y, behavior: "instant" });
     shape = now;
   }
 
@@ -481,6 +460,12 @@ export function startHome(root: HTMLElement) {
     if (scroller.travel) {
       scroller.run(dt, performance.now());
       if (zoom) state = travelFrame();
+      // Scrolled on while a cell's link has the keyboard: the focus, and so Enter, goes to the service now shown.
+      const at = zoom && !boardStops.glide && boardStops.stop > 0 ? links.indexOf(document.activeElement as HTMLElement) : -1;
+      if (at >= 0 && at !== boardStops.stop - 1) {
+        if (links[boardStops.stop - 1]) links[boardStops.stop - 1].focus({ preventScroll: true });
+        else links[at].blur();
+      }
       slideFrame();
     }
     counter();
@@ -527,10 +512,10 @@ export function startHome(root: HTMLElement) {
       }
       o.step(k, still);
     });
-    place = locate();
+    // the router removes the page before this is torn down: keep the place from while it was still there
+    if (root.isConnected) place = locate();
   }
 
-  root.setAttribute("data-js", "");
   motionOff.addEventListener("change", layout, { signal });
   narrow.addEventListener("change", layout, { signal });
   addEventListener("resize", layout, { signal });
@@ -538,14 +523,12 @@ export function startHome(root: HTMLElement) {
   const ro = new ResizeObserver(layout);
   ro.observe(q("[data-open]"));
   document.fonts?.ready.then(() => !signal.aborted && layout());
-  // The hash target, unless the visitor is already well away from it; otherwise what was saved, or what is in view.
-  const target = [...root.children].find((el) => el.id && `#${el.id}` === location.hash);
-  const saved = returning ? readPlace() : null;
-  if (target && Math.abs(target.getBoundingClientRect().top) < innerHeight / 2) place = { el: target, stop: -1, off: 0 };
-  else if (saved) place = { el: root.children[saved.i], stop: saved.stop, off: saved.off };
-  else if (scrollY > 0) place = locate();
+  const back = returning && left && root.children[left.i] ? { ...left, el: root.children[left.i] } : null;
+  place = back;
   layout();
-  addEventListener("pagehide", savePlace, { signal });
+  // With a hash in the URL the browser scrolls to it after this, so put the place back once more before drawing.
+  const again = back ? requestAnimationFrame(() => restore(back)) : 0;
+  timers.push(() => cancelAnimationFrame(again));
   raf = requestAnimationFrame(frame);
 
   const seen = new IntersectionObserver(
@@ -597,7 +580,9 @@ export function startHome(root: HTMLElement) {
   else addEventListener("load", afterPaint, { once: true, signal });
 
   return () => {
-    savePlace();
+    left = place && { i: [...root.children].indexOf(place.el), stop: place.stop, off: place.off };
+    // popstate also fires for links within this page, which must not count as coming back later
+    popped = false;
     off.abort();
     ro.disconnect();
     cancelAnimationFrame(raf);
