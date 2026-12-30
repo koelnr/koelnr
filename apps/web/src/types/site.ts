@@ -50,7 +50,7 @@ export interface Service {
   note?: string;
 }
 
-/** For projects with no screenshot: a drawing made from sample data. */
+/** For projects with no picture: a drawing made from sample data. */
 export interface Drawing {
   title: string;
   caption?: string;

@@ -2,7 +2,7 @@ import { NeedsPerson } from "@/components/shared/NeedsPerson";
 import { cn } from "@/lib/utils";
 import type { Drawing } from "@/types/site";
 
-// A project with no screenshot: its sample data as a plain ruled list, labelled as a drawing.
+// A project with no picture: its sample data as a plain ruled list, labelled as a drawing.
 export function DrawingSheet({ drawing, className }: { drawing: Drawing; className?: string }) {
   return (
     <figure className={cn("flex flex-col justify-center bg-ground p-[clamp(14px,2.4vw,32px)]", className)}>
