@@ -13,7 +13,7 @@ type Key = { u: number; cx: number; cy: number; s: number; rest?: boolean; i?: n
 // Coming back with Back or Forward restores what was on screen. Kept in memory only: the site stores nothing in the
 // browser. A reload is left to the browser, which home.module.css helps by holding the sections' heights until then.
 // One place for each history entry, so that two visits to this page do not share one.
-const places = new Map<string, { i: number; stop: number; off: number }>();
+const places = new Map<string, { i: number; stop: number; off: number; open: number }>();
 // Browsers without the Navigation API share one place for each address.
 const entry = () =>
   (window as Window & { navigation?: { currentEntry?: { key: string } } }).navigation?.currentEntry?.key ?? location.href;
@@ -520,7 +520,10 @@ export function startHome(root: HTMLElement) {
     // noted here, while the page is still in the document.
     if (!root.isConnected) return;
     place = locate();
-    if (place) places.set(entry(), { i: [...root.children].indexOf(place.el), stop: place.stop, off: place.off });
+    if (place)
+      places.set(entry(), { i: [...root.children].indexOf(place.el), stop: place.stop, off: place.off, open: opened });
+    // between sections or in the footer there is no place, and an older one would put Back higher up
+    else places.delete(entry());
   }
 
   motionOff.addEventListener("change", layout, { signal });
@@ -531,6 +534,11 @@ export function startHome(root: HTMLElement) {
   ro.observe(q("[data-open]"));
   document.fonts?.ready.then(() => !signal.aborted && layout());
   const back = saved && root.children[saved.i] ? { ...saved, el: root.children[saved.i] } : null;
+  // On a phone, cards are left as the visitor had them and the scroll position is what comes back.
+  if (back && narrow.matches) {
+    opened = back.open;
+    if (back.el === services) back.stop = -1;
+  }
   place = back;
   layout();
   // With a hash in the URL the browser scrolls to it after this, so put the place back once more before drawing.
