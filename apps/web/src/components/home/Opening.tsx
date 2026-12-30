@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HashLink } from "@/components/shared/HashLink";
 import styles from "@/components/home/home.module.css";
 import { buttonVariants } from "@/components/ui/button";
 import { home } from "@/config/home";
@@ -19,13 +20,13 @@ export function Opening() {
           <br />
           {opening.side[1]}
         </p>
-        <Link
+        <HashLink
           href="#services"
           aria-label="See the services"
           className={buttonVariants({ variant: "square", className: styles.down })}
         >
           <i aria-hidden="true">↓</i>
-        </Link>
+        </HashLink>
       </div>
       <div className={styles.under}>
         <p>{opening.lede}</p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { HashLink } from "@/components/shared/HashLink";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -22,12 +23,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN">
       <body className="flex min-h-dvh flex-col">
-        <a
+        <HashLink
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:border focus:bg-cell focus:px-4 focus:py-3 focus:font-medium"
         >
           Skip to content
-        </a>
+        </HashLink>
         <Header />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           {children}

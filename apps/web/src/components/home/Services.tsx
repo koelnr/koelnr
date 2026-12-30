@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "@/components/home/home.module.css";
+import { HashLink } from "@/components/shared/HashLink";
 import { NeedsPerson } from "@/components/shared/NeedsPerson";
 import { buttonVariants } from "@/components/ui/button";
 import { home } from "@/config/home";
@@ -35,9 +36,9 @@ export function Services() {
       <div className={styles.stage} data-stage>
         <div className={styles.head} data-head>
           <h2>{title}</h2>
-          <Link href="#test" className={buttonVariants({ variant: "link" })}>
+          <HashLink href="#test" className={buttonVariants({ variant: "link" })}>
             {skip}
-          </Link>
+          </HashLink>
         </div>
         <div data-area>
           <div className={styles.board} data-board>
