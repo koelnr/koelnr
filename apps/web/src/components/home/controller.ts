@@ -12,7 +12,11 @@ type Key = { u: number; cx: number; cy: number; s: number; rest?: boolean; i?: n
 
 // Coming back with Back or Forward restores what was on screen. Kept in memory only: the site stores nothing in the
 // browser. A reload is left to the browser, which home.module.css helps by holding the sections' heights until then.
-let left: { i: number; stop: number; off: number } | null = null;
+// One place for each history entry, so that two visits to this page do not share one.
+const places = new Map<string, { i: number; stop: number; off: number }>();
+// Browsers without the Navigation API share one place for each address.
+const entry = () =>
+  (window as Window & { navigation?: { currentEntry?: { key: string } } }).navigation?.currentEntry?.key ?? location.href;
 let popped = false;
 if (typeof window !== "undefined") addEventListener("popstate", () => (popped = location.pathname === "/"));
 
@@ -37,7 +41,7 @@ export function startHome(root: HTMLElement) {
   const prev = q<HTMLButtonElement>("[data-prev]");
   const next = q<HTMLButtonElement>("[data-next]");
 
-  const returning = popped;
+  const saved = popped ? places.get(entry()) : undefined;
   popped = false;
   const off = new AbortController();
   const { signal } = off;
@@ -512,8 +516,11 @@ export function startHome(root: HTMLElement) {
       }
       o.step(k, still);
     });
-    // the router removes the page before this is torn down: keep the place from while it was still there
-    if (root.isConnected) place = locate();
+    // The router removes the page before this is torn down, and moves to the new entry as it does: so the place is
+    // noted here, while the page is still in the document.
+    if (!root.isConnected) return;
+    place = locate();
+    if (place) places.set(entry(), { i: [...root.children].indexOf(place.el), stop: place.stop, off: place.off });
   }
 
   motionOff.addEventListener("change", layout, { signal });
@@ -523,7 +530,7 @@ export function startHome(root: HTMLElement) {
   const ro = new ResizeObserver(layout);
   ro.observe(q("[data-open]"));
   document.fonts?.ready.then(() => !signal.aborted && layout());
-  const back = returning && left && root.children[left.i] ? { ...left, el: root.children[left.i] } : null;
+  const back = saved && root.children[saved.i] ? { ...saved, el: root.children[saved.i] } : null;
   place = back;
   layout();
   // With a hash in the URL the browser scrolls to it after this, so put the place back once more before drawing.
@@ -580,7 +587,6 @@ export function startHome(root: HTMLElement) {
   else addEventListener("load", afterPaint, { once: true, signal });
 
   return () => {
-    left = place && { i: [...root.children].indexOf(place.el), stop: place.stop, off: place.off };
     // popstate also fires for links within this page, which must not count as coming back later
     popped = false;
     off.abort();
