@@ -1,0 +1,1 @@
+2026-12-30 | line-art | Ada (Engineer), Marple (QA), Consigliere (Reviewer), Stella (Marketing) | Drawing faults sent back once: open switch with a lit LED, glow ray touching a wire, bin icon, cat whiskers, dog tongue and leg, owl leg and wing, doubled dashes, step edge | Nothing | Marple's first start failed and had to be repeated

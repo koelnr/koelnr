@@ -40,10 +40,10 @@ export const workPage = {
 };
 
 const shot = (file: string, alt: string, caption?: string): Image => ({
-  src: `/work/${file}.webp`,
+  src: `/work/${file}.svg`,
   alt,
-  width: 1400,
-  height: 788,
+  width: 1600,
+  height: 900,
   caption,
 });
 
@@ -97,7 +97,7 @@ export const projects: Project[] = [
     images: [
       shot(
         "furbaby-home",
-        "The Furbaby Board website, with today's list ticked off by name on a laptop and a phone",
+        "A line drawing of today's shared list on a laptop and a phone, with a cat looking over and a dog ticking one off",
       ),
     ],
   },
@@ -158,7 +158,7 @@ export const projects: Project[] = [
     images: [
       shot(
         "bandzen-report",
-        "A bandzen writing report with an estimated band of 7.5 and a score and reason for each criterion",
+        "A line drawing of an essay and a recorded answer feeding a score of 7.5 on a scale of 0 to 9, with a bar for each criterion",
       ),
     ],
   },
@@ -213,7 +213,9 @@ export const projects: Project[] = [
       "A run stops itself if another batch went in within the last five days.",
     ],
     links: [{ label: "Visit stepwhiz.co.uk", href: "https://www.stepwhiz.co.uk" }],
-    images: [shot("stepwhiz-home", "The Stepwhiz home page: Find the gaps. Fill them step by step.")],
+    images: [
+      shot("stepwhiz-home", "A line drawing of an owl climbing a staircase of skills, stepping onto the first missing step"),
+    ],
   },
   {
     slug: "phone-assistants",
@@ -372,10 +374,10 @@ export const projects: Project[] = [
       { label: "Read the engineering write-up", href: "https://harshsandhu.com/work/tinkersim" },
     ],
     images: [
-      shot("tinkersim-editor", "The TinkerSim editor with a battery, a resistor and a lit LED wired together"),
+      shot("tinkersim-editor", "A line drawing of a battery, a resistor and a lit LED wired into one loop, with a run button"),
       shot(
         "tinkersim-lessons",
-        "A list of TinkerSim lessons, from a first LED to a diode rectifier",
+        "A line drawing of four lesson cards with their circuits, rising from a first LED to a diode rectifier",
         "Lessons start with a first LED and build up.",
       ),
     ],

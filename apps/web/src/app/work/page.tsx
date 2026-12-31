@@ -113,7 +113,7 @@ export default function WorkPage() {
                     </>
                   ) : (
                     <>
-                      {/* The screenshot sits uncropped on the same mat as the drawing beside it. */}
+                      {/* The picture sits uncropped on the same mat as the list drawing beside it. */}
                       <div
                         className={cn(
                           "border-b",
